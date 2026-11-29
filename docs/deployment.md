@@ -61,7 +61,7 @@ Push to main after merge
 The current GCP facade is:
 
 ```text
-https://pf-backend-gateway-poc-88uq0qjn.uc.gateway.dev/income/*
+https://pf-svc-88uq0qjn.uc.gateway.dev/income/*
 ```
 
 Public clients enter through the gateway with the gateway-owned `X-API-Key` and
