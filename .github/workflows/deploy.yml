@@ -62,18 +62,18 @@
 #   #      CMD ["uvicorn", "financial_data.interfaces.api.app:app", \
 #   #           "--host", "0.0.0.0", "--port", "8080"]
 #
-#   # 8. Create the PF_SVC_INCOME_API_KEY secret (API key clients must supply to call this service)
+#   # 8. Create the PF_SVC_API_KEY secret (API key clients must supply to call this service)
 #   echo -n "<STRONG_RANDOM_KEY>" | \
-#     gcloud secrets create PF_SVC_INCOME_API_KEY --data-file=-
+#     gcloud secrets create PF_SVC_API_KEY --data-file=-
 #
-#   gcloud secrets add-iam-policy-binding PF_SVC_INCOME_API_KEY \
+#   gcloud secrets add-iam-policy-binding PF_SVC_API_KEY \
 #     --member="serviceAccount:${SA}" \
 #     --role="roles/secretmanager.secretAccessor"
 #
-#   # 9. Grant pf-svc-income access to PF_SVC_REFERENCE_API_KEY (to call pf-svc-reference service)
+#   # 9. Grant pf-svc-income access to PF_SVC_API_KEY (to call pf-svc-reference service)
 #   #    NOTE: This secret was already created during pf-svc-reference setup.
 #   #    We only need to grant this service account access to read it.
-#   gcloud secrets add-iam-policy-binding PF_SVC_REFERENCE_API_KEY \
+#   gcloud secrets add-iam-policy-binding PF_SVC_API_KEY \
 #     --member="serviceAccount:${SA}" \
 #     --role="roles/secretmanager.secretAccessor"
 #
@@ -96,8 +96,7 @@
 #
 # Secret Manager Secrets (auto-injected by reusable workflow):
 #   PF_DATABASE_URL      — Database connection string
-#   PF_SVC_REFERENCE_API_KEY                — legacy rollback secret; not used by the runtime
-#   PF_SVC_INCOME_API_KEY              — legacy rollback secret; not used by the runtime
+#   PF_SVC_API_KEY              — API key injected into the runtime
 #
 # Deployment runs automatically after a pull request is merged into protected `main`.
 #
