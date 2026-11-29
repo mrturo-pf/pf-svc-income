@@ -8,6 +8,8 @@ The service is deployed to **Google Cloud Run** via **GitHub Actions** (`.github
 
 **Key characteristics:**
 - Automatic deployment on push to `main` after the pull request is merged
+- Controlled manual deployment is also available through `workflow_dispatch` and must be
+  treated as an explicit production operation
 - Trivy security scanning (blocks on CRITICAL/HIGH vulnerabilities)
 - Multi-stage Docker build with non-root final image
 - Scale-to-zero configuration (min 0 instances)
@@ -35,7 +37,7 @@ additional production approval gate is used.
 |---|---|---|
 | `test` | PR + push `main` | lint, vulture, mypy, jscpd, pytest+coverage |
 | `build` | PR + push `main` | Docker build, Trivy scan (SARIF + blocking gate on CRITICAL/HIGH) |
-| `deploy` | push `main` after merge | push image to AR, deploy Cloud Run (`GCP` environment) |
+| `deploy` | push `main` after merge or approved `workflow_dispatch` | push image to AR, deploy Cloud Run (`GCP` environment) |
 | `smoke-test` | successful deploy | verify the fresh public health endpoint |
 | `notify-failure` | any job failure on `main` | SMTP failure email |
 | `notify-success` | successful deploy | SMTP success email |
@@ -54,6 +56,13 @@ Push to main after merge
                     ├─> smoke-test
                     ├─> notify-failure (on error)
                     └─> notify-success (on success)
+
+Manual `workflow_dispatch`
+  └─> the same validation, build, deploy, and smoke-test sequence
+
+Manual deployment is reserved for an explicitly authorized operator and must be
+monitored by run ID. The deployer does not mutate Secret Manager IAM; runtime access
+must be provisioned by the dedicated GCP setup process before deployment.
 ```
 
 ## API Gateway facade
