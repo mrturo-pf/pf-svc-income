@@ -191,7 +191,7 @@ release.
 ## Database
 
 See [`docs/database.md`](docs/database.md) for the complete database guide:
-- Connection configuration (`PF_DATABASE_URL`)
+- Connection configuration (`PF_SVC_INCOME_DATABASE_URL`)
 - Local database setup (pf-db workflow)
 - Table ownership (which tables pf-svc-income writes to)
 - ORM models and repositories

@@ -426,7 +426,7 @@ pg_dump \
 
 # 2. Configure the cloud endpoint in the shell session
 export TARGET_DSN="postgresql://[USER]:[PASS]@[NEON-HOST]/payroll?sslmode=require"
-export PF_DATABASE_URL="postgresql+asyncpg://${TARGET_DSN#postgresql://}"
+export PF_SVC_INCOME_DATABASE_URL="postgresql+asyncpg://${TARGET_DSN#postgresql://}"
 
 # 3. Apply migrations (DML + idempotency)
 alembic upgrade head
