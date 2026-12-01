@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     env: str = "development"
     database_url: str = Field(
         default="postgresql+asyncpg://pf:pf@localhost:5432/pf",
-        validation_alias="PF_DATABASE_URL",
+        validation_alias="PF_SVC_INCOME_DATABASE_URL",
     )
     api_base_url: str = "http://127.0.0.1:8000"
     log_level: str = "INFO"

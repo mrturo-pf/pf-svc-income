@@ -14,7 +14,7 @@ include ../pf-svc-common/make/common.mk
 # ============================================================================
 
 DB_CONTAINER ?= pf-db-db-1
-PF_DATABASE_URL ?= postgresql+asyncpg://pf_db:pf_db@localhost:5432/pf_db
+PF_SVC_INCOME_DATABASE_URL ?= postgresql+asyncpg://pf_db:pf_db@localhost:5432/pf_db
 PF_SVC_REFERENCE_URL ?= http://localhost:8001
 PF_SVC_API_KEY ?= change-me-before-use
 
@@ -24,7 +24,7 @@ PF_SVC_API_KEY ?= change-me-before-use
 
 .PHONY: env-write
 env-write: ## Write .env file with service-specific defaults (delegates to scripts/write_env.sh)
-	@PF_DATABASE_URL="$(PF_DATABASE_URL)" \
+	@PF_SVC_INCOME_DATABASE_URL="$(PF_SVC_INCOME_DATABASE_URL)" \
 		PF_SVC_REFERENCE_URL="$(PF_SVC_REFERENCE_URL)" \
 		PF_SVC_API_KEY="$(PF_SVC_API_KEY)" \
 		CORPORATIVE_PIP_INDEX="$(CORPORATIVE_PIP_INDEX)" \
@@ -39,7 +39,7 @@ local-up: ## Start full local stack (DB verification, env, deps, API)
 	APP_PORT="$(APP_PORT)" \
 		VENV="$(VENV)" \
 		DB_CONTAINER="$(DB_CONTAINER)" \
-		PF_DATABASE_URL="$(PF_DATABASE_URL)" \
+		PF_SVC_INCOME_DATABASE_URL="$(PF_SVC_INCOME_DATABASE_URL)" \
 		PF_SVC_REFERENCE_URL="$(PF_SVC_REFERENCE_URL)" \
 		PF_SVC_API_KEY="$(PF_SVC_API_KEY)" \
 		CORPORATIVE_PIP_INDEX="$(CORPORATIVE_PIP_INDEX)" \

@@ -16,14 +16,14 @@ pf-svc-income **does not manage its own database**. Schema and migrations are ow
 
 ### Environment variable
 
-The database connection is configured via the `PF_DATABASE_URL` environment variable:
+The database connection is configured via the `PF_SVC_INCOME_DATABASE_URL` environment variable:
 
 ```bash
 # Local (default in .env.example)
-PF_DATABASE_URL=postgresql+asyncpg://pf_db:pf_db@localhost:5432/pf_db
+PF_SVC_INCOME_DATABASE_URL=postgresql+asyncpg://pf_db:pf_db@localhost:5432/pf_db
 
 # Production (injected via Secret Manager)
-PF_DATABASE_URL=postgresql+asyncpg://user:pass@host:5432/dbname
+PF_SVC_INCOME_DATABASE_URL=postgresql+asyncpg://user:pass@host:5432/dbname
 ```
 
 ### Session management
@@ -296,8 +296,8 @@ make migrate  # applies all pending migrations
 In production, pf-svc-income connects to the same shared database instance as pf-svc-reference.
 
 **Database options:**
-- **External** (Neon, Supabase): Set `PF_DATABASE_URL` secret in Secret Manager; it is injected as `PF_DATABASE_URL`
-- **Cloud SQL**: Set `PF_DATABASE_URL` + `GCP_CLOUD_SQL_INSTANCE` secret; it is injected as `PF_DATABASE_URL`
+- **External** (Neon, Supabase): Set `PF_SVC_INCOME_DATABASE_URL` secret in Secret Manager; it is injected as `PF_SVC_INCOME_DATABASE_URL`
+- **Cloud SQL**: Set `PF_SVC_INCOME_DATABASE_URL` + `GCP_CLOUD_SQL_INSTANCE` secret; it is injected as `PF_SVC_INCOME_DATABASE_URL`
 
 **Migrations:** The `pf-db` Cloud Run Job applies `alembic upgrade head` before any service receives traffic. See [Deployment Guide](deployment.md#pipeline-invariants) for details.
 
