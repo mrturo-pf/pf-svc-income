@@ -37,6 +37,10 @@ def test_current_user_id_rejects_missing_and_malformed_context() -> None:
         current_user_id(type("Request", (), {"headers": {"X-PF-User-ID": "bad"}})())
         is None
     )
+    assert (
+        current_user_id(type("Request", (), {"headers": {"X-PF-User-ID": "42"}})())
+        == 42
+    )
 
 
 @pytest.mark.asyncio
