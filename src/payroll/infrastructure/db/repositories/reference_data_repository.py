@@ -93,7 +93,7 @@ class SqlAlchemyReferenceDataRepository:
 
     async def list_pension_plans(self) -> list[PensionPlanDTO]:
         """List pension plans."""
-        result = await self._session.execute(
+        statement = (
             select(PensionPlanModel, PensionInstitutionModel)
             .join(
                 PensionInstitutionModel,
@@ -101,6 +101,11 @@ class SqlAlchemyReferenceDataRepository:
             )
             .order_by(PensionInstitutionModel.name, PensionPlanModel.valid_from)
         )
+        if self._current_user_id is not None:
+            statement = statement.where(
+                PensionPlanModel.user_id == self._current_user_id
+            )
+        result = await self._session.execute(statement)
         return [
             PensionPlanDTO(
                 id=plan.id,
@@ -149,9 +154,12 @@ class SqlAlchemyReferenceDataRepository:
 
     async def list_payroll_concepts(self) -> list[PayrollConceptDTO]:
         """List payroll concepts."""
-        result = await self._session.execute(
-            select(PayrollConceptModel).order_by(PayrollConceptModel.code)
-        )
+        statement = select(PayrollConceptModel).order_by(PayrollConceptModel.code)
+        if self._current_user_id is not None:
+            statement = statement.where(
+                PayrollConceptModel.user_id == self._current_user_id
+            )
+        result = await self._session.execute(statement)
         return [
             PayrollConceptDTO(
                 code=row.code,
