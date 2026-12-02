@@ -57,6 +57,12 @@ class SqlAlchemyReferenceDataRepository:
         self._session = session
         self._current_user_id = current_user_id
 
+    def _owned(self, statement, model):
+        """Apply current-user ownership when context is available."""
+        if self._current_user_id is not None:
+            return statement.where(model.user_id == self._current_user_id)
+        return statement
+
     async def list_pension_institutions(self) -> list[PensionInstitutionDTO]:
         """List pension institutions."""
         result = await self._session.execute(

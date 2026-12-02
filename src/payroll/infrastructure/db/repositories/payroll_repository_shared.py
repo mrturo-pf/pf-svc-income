@@ -784,9 +784,14 @@ class SqlAlchemyPayrollRepositoryBase:
 
     async def _get_period(self, period_id: int) -> PayrollPeriodModel:
         """Handle get period."""
-        period_result = await self._session.execute(
-            select(PayrollPeriodModel).where(PayrollPeriodModel.id == period_id)
+        period_statement = select(PayrollPeriodModel).where(
+            PayrollPeriodModel.id == period_id
         )
+        if self._current_user_id is not None:
+            period_statement = period_statement.where(
+                PayrollPeriodModel.user_id == self._current_user_id
+            )
+        period_result = await self._session.execute(period_statement)
         period = period_result.scalar_one_or_none()
         if period is None:
             raise PayrollPeriodNotFoundError(

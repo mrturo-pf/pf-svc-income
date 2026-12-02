@@ -796,10 +796,13 @@ class SqlAlchemyPayrollQueryRepository(SqlAlchemyPayrollRepositoryBase):
         `increase` is always derived the same way regardless of the
         target's eventual position.
         """
-        target_result = await self._session.execute(
+        target_statement = (
             select(PayrollPeriodModel, EmployerModel)
             .join(EmployerModel, PayrollPeriodModel.employer_id == EmployerModel.id)
             .where(PayrollPeriodModel.id == period_id)
+        )
+        target_result = await self._session.execute(
+            self._owned(target_statement, PayrollPeriodModel)
         )
         target_row = target_result.first()
         if target_row is None:
@@ -954,10 +957,13 @@ class SqlAlchemyPayrollQueryRepository(SqlAlchemyPayrollRepositoryBase):
 
     async def get_period_detail(self, period_id: int) -> PayrollPeriodDetailDTO | None:
         """Get period detail."""
-        period_result = await self._session.execute(
+        period_statement = (
             select(PayrollPeriodModel, EmployerModel)
             .join(EmployerModel, PayrollPeriodModel.employer_id == EmployerModel.id)
             .where(PayrollPeriodModel.id == period_id)
+        )
+        period_result = await self._session.execute(
+            self._owned(period_statement, PayrollPeriodModel)
         )
         period_row = period_result.first()
         if period_row is None:
@@ -1058,6 +1064,7 @@ class SqlAlchemyPayrollQueryRepository(SqlAlchemyPayrollRepositoryBase):
         query = select(PayrollPeriodModel.id).join(
             EmployerModel, PayrollPeriodModel.employer_id == EmployerModel.id
         )
+        query = self._owned(query, PayrollPeriodModel)
         if filters.employer is not None:
             query = query.where(EmployerModel.name == filters.employer)
         if filters.period_year is not None:
@@ -1081,14 +1088,16 @@ class SqlAlchemyPayrollQueryRepository(SqlAlchemyPayrollRepositoryBase):
 
     async def list_period_summaries(self) -> list[PayrollSummaryDTO]:
         """List period summaries."""
-        result = await self._session.execute(
+        summary_statement = (
             select(PayrollSummaryModel, EmployerModel, PayrollPeriodModel)
             .join(EmployerModel, PayrollSummaryModel.employer_id == EmployerModel.id)
             .join(
                 PayrollPeriodModel,
                 PayrollSummaryModel.period_id == PayrollPeriodModel.id,
             )
-            .order_by(
+        )
+        result = await self._session.execute(
+            self._owned(summary_statement, PayrollPeriodModel).order_by(
                 PayrollSummaryModel.period_year.desc(),
                 PayrollSummaryModel.period_month.desc(),
                 EmployerModel.name,
