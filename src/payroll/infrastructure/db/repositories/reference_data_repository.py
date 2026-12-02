@@ -50,9 +50,12 @@ def _to_health_plan_dtos(
 class SqlAlchemyReferenceDataRepository:
     """Provide sql alchemy reference data repository."""
 
-    def __init__(self, session: AsyncSession) -> None:
-        """Initialize the instance."""
+    def __init__(
+        self, session: AsyncSession, current_user_id: int | None = None
+    ) -> None:
+        """Initialize the instance with optional ownership context."""
         self._session = session
+        self._current_user_id = current_user_id
 
     async def list_pension_institutions(self) -> list[PensionInstitutionDTO]:
         """List pension institutions."""

@@ -47,6 +47,7 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
         self,
         session: AsyncSession,
         market_data_repository: MarketDataRepository | None = None,
+        current_user_id: int | None = None,
     ) -> None:
         """Initialize the instance.
 
@@ -57,7 +58,7 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
         SqlAlchemyPayrollRepository's MRO, so without this explicit forward
         the facade would silently drop the parameter for every caller.
         """
-        super().__init__(session, market_data_repository)
+        super().__init__(session, market_data_repository, current_user_id)
         self._reference_data_repository = SqlAlchemyReferenceDataRepository(session)
 
     async def _deduce_pension_plan_for_date(self, reference_date: date) -> int:

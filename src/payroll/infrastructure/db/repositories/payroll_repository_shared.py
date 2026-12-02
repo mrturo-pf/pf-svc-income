@@ -672,6 +672,7 @@ class SqlAlchemyPayrollRepositoryBase:
         self,
         session: AsyncSession,
         market_data_repository: MarketDataRepository | None = None,
+        current_user_id: int | None = None,
     ) -> None:
         """Initialize the instance.
 
@@ -689,6 +690,13 @@ class SqlAlchemyPayrollRepositoryBase:
         """
         self._session = session
         self._market_data_repository = market_data_repository
+        self._current_user_id = current_user_id
+
+    def _owned(self, statement, model):
+        """Apply current-user ownership when context is available."""
+        if self._current_user_id is not None:
+            return statement.where(model.user_id == self._current_user_id)
+        return statement
 
     async def _refresh_summary_view(self) -> None:
         """Handle refresh summary view."""

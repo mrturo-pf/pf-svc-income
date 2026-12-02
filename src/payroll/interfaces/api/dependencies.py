@@ -2,7 +2,7 @@
 
 from collections.abc import AsyncIterator
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from payroll.application.ports.income_tax_bracket import IncomeTaxBracketPort
@@ -49,6 +49,7 @@ from payroll.interfaces.repositories import (
 )
 from payroll.infrastructure.pdf_import.extractor import TemplatePdfPayrollExtractor
 from payroll.config import settings
+from payroll.interfaces.api.user_context import current_user_id
 from payroll.interfaces.session import (
     SessionLocal,
     TransactionalSessionScope,
@@ -65,9 +66,10 @@ async def get_session() -> AsyncIterator[AsyncSession]:
 
 def get_reference_data_repository(
     session: AsyncSession = Depends(get_session),
+    request: Request = None,  # type: ignore[assignment]
 ) -> ReferenceDataRepository:
     """Get reference data repository."""
-    return SqlAlchemyReferenceDataRepository(session)
+    return SqlAlchemyReferenceDataRepository(session, current_user_id(request))
 
 
 def get_reference_data_queries(
@@ -79,6 +81,7 @@ def get_reference_data_queries(
 
 def get_payroll_repository(
     session: AsyncSession = Depends(get_session),
+    request: Request = None,  # type: ignore[assignment]
 ) -> PayrollRepository:
     """Get payroll repository.
 
@@ -88,7 +91,9 @@ def get_payroll_repository(
     simply never reads it. See docs/proposals/net-pay-prediction-
     reimplementation-recommendation.md.
     """
-    return SqlAlchemyPayrollRepository(session, get_market_data_repository())
+    return SqlAlchemyPayrollRepository(
+        session, get_market_data_repository(), current_user_id(request)
+    )
 
 
 def get_market_data_repository() -> MarketDataRepository:
