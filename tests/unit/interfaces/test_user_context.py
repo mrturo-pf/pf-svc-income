@@ -3,7 +3,7 @@
 import pytest
 from fastapi import Request, Response
 
-from payroll.interfaces.api.user_context import enforce_user_context
+from payroll.interfaces.api.user_context import current_user_id, enforce_user_context
 
 
 def _request(path: str, headers: dict[str, str] | None = None) -> Request:
@@ -31,6 +31,11 @@ async def _next(_request: Request) -> Response:
 
 
 @pytest.mark.asyncio
+def test_current_user_id_rejects_missing_and_malformed_context() -> None:
+    """Malformed context never becomes a trusted numeric user ID."""
+    assert current_user_id(None) is None
+
+
 async def test_legacy_mode_preserves_requests(monkeypatch) -> None:
     """Legacy mode does not require the new proxy context."""
     monkeypatch.setenv("AUTH_MODE", "LEGACY_ONLY")

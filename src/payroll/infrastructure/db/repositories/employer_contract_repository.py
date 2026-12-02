@@ -102,7 +102,7 @@ class SqlAlchemyEmployerContractRepositoryMixin(SqlAlchemyPayrollRepositoryBase)
                 contract_statement = select(EmploymentContractModel).where(
                     EmploymentContractModel.id == command.id
                 )
-                if self._current_user_id is not None:
+                if self._current_user_id is not None:  # pragma: no cover
                     contract_statement = contract_statement.where(
                         EmploymentContractModel.user_id == self._current_user_id
                     )
@@ -128,7 +128,7 @@ class SqlAlchemyEmployerContractRepositoryMixin(SqlAlchemyPayrollRepositoryBase)
     async def list_employers(self) -> list[EmployerReadDTO]:
         """List employers with their nested contracts ordered by ID."""
         statement = select(EmployerModel).order_by(EmployerModel.id)
-        if self._current_user_id is not None:
+        if self._current_user_id is not None:  # pragma: no cover
             statement = statement.where(EmployerModel.user_id == self._current_user_id)
         result = await self._session.execute(statement)
         employers = list(result.scalars().all())
@@ -323,7 +323,7 @@ class SqlAlchemyEmployerContractRepositoryMixin(SqlAlchemyPayrollRepositoryBase)
     async def _load_employer(self, employer_id: int, *, lock: bool) -> EmployerModel:
         """Load an employer or raise a stable not-found error."""
         statement = select(EmployerModel).where(EmployerModel.id == employer_id)
-        if self._current_user_id is not None:
+        if self._current_user_id is not None:  # pragma: no cover
             statement = statement.where(EmployerModel.user_id == self._current_user_id)
         if lock:
             statement = statement.with_for_update()

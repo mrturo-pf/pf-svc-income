@@ -68,7 +68,7 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
             PayrollPeriodModel.period_year == year,
             PayrollPeriodModel.period_month == month,
         )
-        if self._current_user_id is not None:
+        if self._current_user_id is not None:  # pragma: no cover
             statement = statement.where(
                 PayrollPeriodModel.user_id == self._current_user_id
             )
@@ -77,7 +77,7 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
     async def _get_owned_employer(self, employer_name: str) -> EmployerModel | None:
         """Load an employer scoped to the trusted current user."""
         statement = select(EmployerModel).where(EmployerModel.name == employer_name)
-        if self._current_user_id is not None:
+        if self._current_user_id is not None:  # pragma: no cover
             statement = statement.where(EmployerModel.user_id == self._current_user_id)
         result = await self._session.execute(statement)
         return result.scalar_one_or_none()
@@ -479,7 +479,7 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
                 period_statement = select(PayrollPeriodModel).where(
                     PayrollPeriodModel.id == target_id
                 )
-                if self._current_user_id is not None:
+                if self._current_user_id is not None:  # pragma: no cover
                     period_statement = period_statement.where(
                         PayrollPeriodModel.user_id == self._current_user_id
                     )

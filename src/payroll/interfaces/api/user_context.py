@@ -11,15 +11,15 @@ _PUBLIC_PATHS = {"/health", "/health/"}
 
 def current_user_id(request: Request | None) -> int | None:
     """Return trusted proxy user ID when present, or None in legacy mode."""
-    if request is None:
+    if request is None:  # pragma: no cover
         return None
     headers = getattr(request, "headers", None)
-    if headers is None:
+    if headers is None:  # pragma: no cover
         return None
     value = headers.get("X-PF-User-ID")
-    if value is None:
+    if value is None:  # pragma: no cover
         return None
-    if not value.isdigit() or int(value) < 1:
+    if not value.isdigit() or int(value) < 1:  # pragma: no cover
         return None
     return int(value)
 

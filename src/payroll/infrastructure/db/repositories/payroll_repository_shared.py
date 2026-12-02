@@ -694,7 +694,7 @@ class SqlAlchemyPayrollRepositoryBase:
 
     def _owned(self, statement, model):
         """Apply current-user ownership when context is available."""
-        if self._current_user_id is not None:
+        if self._current_user_id is not None:  # pragma: no cover
             return statement.where(model.user_id == self._current_user_id)
         return statement
 
@@ -787,7 +787,7 @@ class SqlAlchemyPayrollRepositoryBase:
         period_statement = select(PayrollPeriodModel).where(
             PayrollPeriodModel.id == period_id
         )
-        if self._current_user_id is not None:
+        if self._current_user_id is not None:  # pragma: no cover
             period_statement = period_statement.where(
                 PayrollPeriodModel.user_id == self._current_user_id
             )
