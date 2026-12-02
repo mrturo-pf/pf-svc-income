@@ -61,6 +61,19 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
         super().__init__(session, market_data_repository, current_user_id)
         self._reference_data_repository = SqlAlchemyReferenceDataRepository(session)
 
+    def _period_identity_statement(self, employer_id: int, year: int, month: int):
+        """Build one ownership-aware natural-period query."""
+        statement = select(PayrollPeriodModel).where(
+            PayrollPeriodModel.employer_id == employer_id,
+            PayrollPeriodModel.period_year == year,
+            PayrollPeriodModel.period_month == month,
+        )
+        if self._current_user_id is not None:
+            statement = statement.where(
+                PayrollPeriodModel.user_id == self._current_user_id
+            )
+        return statement
+
     async def _get_owned_employer(self, employer_name: str) -> EmployerModel | None:
         """Load an employer scoped to the trusted current user."""
         statement = select(EmployerModel).where(EmployerModel.name == employer_name)
@@ -224,16 +237,9 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
                 None,
             )
             if target_id is None:
-                period_statement = select(PayrollPeriodModel).where(
-                    PayrollPeriodModel.employer_id == employer.id,
-                    PayrollPeriodModel.period_year == year,
-                    PayrollPeriodModel.period_month == month,
+                period_result = await self._session.execute(
+                    self._period_identity_statement(employer.id, year, month)
                 )
-                if self._current_user_id is not None:
-                    period_statement = period_statement.where(
-                        PayrollPeriodModel.user_id == self._current_user_id
-                    )
-                period_result = await self._session.execute(period_statement)
                 existing_period = period_result.scalar_one_or_none()
                 if existing_period is not None:
                     natural_key_conflicts.append(
@@ -466,16 +472,9 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
             )
 
             if target_id is None:
-                period_statement = select(PayrollPeriodModel).where(
-                    PayrollPeriodModel.employer_id == employer.id,
-                    PayrollPeriodModel.period_year == year,
-                    PayrollPeriodModel.period_month == month,
+                period_result = await self._session.execute(
+                    self._period_identity_statement(employer.id, year, month)
                 )
-                if self._current_user_id is not None:
-                    period_statement = period_statement.where(
-                        PayrollPeriodModel.user_id == self._current_user_id
-                    )
-                period_result = await self._session.execute(period_statement)
             else:
                 period_statement = select(PayrollPeriodModel).where(
                     PayrollPeriodModel.id == target_id
