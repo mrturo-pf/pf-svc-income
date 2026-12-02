@@ -61,6 +61,14 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
         super().__init__(session, market_data_repository, current_user_id)
         self._reference_data_repository = SqlAlchemyReferenceDataRepository(session)
 
+    async def _get_owned_employer(self, employer_name: str) -> EmployerModel | None:
+        """Load an employer scoped to the trusted current user."""
+        statement = select(EmployerModel).where(EmployerModel.name == employer_name)
+        if self._current_user_id is not None:
+            statement = statement.where(EmployerModel.user_id == self._current_user_id)
+        result = await self._session.execute(statement)
+        return result.scalar_one_or_none()
+
     async def _deduce_pension_plan_for_date(self, reference_date: date) -> int:
         """Deduce the valid pension plan ID for a given reference date.
 
@@ -201,15 +209,7 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
         for (employer_name, year, month), period_rows in grouped_rows.items():
             if not period_rows[0].require_period_contract_validation:
                 continue
-            employer_statement = select(EmployerModel).where(
-                EmployerModel.name == employer_name
-            )
-            if self._current_user_id is not None:
-                employer_statement = employer_statement.where(
-                    EmployerModel.user_id == self._current_user_id
-                )
-            employer_result = await self._session.execute(employer_statement)
-            employer = employer_result.scalar_one_or_none()
+            employer = await self._get_owned_employer(employer_name)
             if employer is None:
                 raise PayrollConflictError(
                     "An employment contract must exist before importing payroll "
@@ -451,15 +451,7 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
                         require_active=True,
                     )
 
-            employer_statement = select(EmployerModel).where(
-                EmployerModel.name == employer_name
-            )
-            if self._current_user_id is not None:
-                employer_statement = employer_statement.where(
-                    EmployerModel.user_id == self._current_user_id
-                )
-            employer_result = await self._session.execute(employer_statement)
-            employer = employer_result.scalar_one_or_none()
+            employer = await self._get_owned_employer(employer_name)
             if employer is None:
                 raise PayrollConflictError(
                     "An employment contract must exist before importing payroll "
