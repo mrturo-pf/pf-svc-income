@@ -64,6 +64,7 @@ class SqlAlchemyPayrollCommandRepository(SqlAlchemyPayrollRepositoryBase):
         self._session.add_all(
             [
                 PayrollPeriodHealthPlanModel(
+                    user_id=self._current_user_id,
                     period_id=period_id,
                     health_plan_id=health_plan_id,
                 )
@@ -141,6 +142,7 @@ class SqlAlchemyPayrollCommandRepository(SqlAlchemyPayrollRepositoryBase):
         )
         self._session.add(
             PayrollItemModel(
+                user_id=self._current_user_id,
                 period_id=period_id,
                 concept_id=concept.id,
                 amount_clp=amount_clp,

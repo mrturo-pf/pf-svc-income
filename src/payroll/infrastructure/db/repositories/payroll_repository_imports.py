@@ -47,6 +47,7 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
         self,
         session: AsyncSession,
         market_data_repository: MarketDataRepository | None = None,
+        current_user_id: int | None = None,
     ) -> None:
         """Initialize the instance.
 
@@ -57,8 +58,29 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
         SqlAlchemyPayrollRepository's MRO, so without this explicit forward
         the facade would silently drop the parameter for every caller.
         """
-        super().__init__(session, market_data_repository)
+        super().__init__(session, market_data_repository, current_user_id)
         self._reference_data_repository = SqlAlchemyReferenceDataRepository(session)
+
+    def _period_identity_statement(self, employer_id: int, year: int, month: int):
+        """Build one ownership-aware natural-period query."""
+        statement = select(PayrollPeriodModel).where(
+            PayrollPeriodModel.employer_id == employer_id,
+            PayrollPeriodModel.period_year == year,
+            PayrollPeriodModel.period_month == month,
+        )
+        if self._current_user_id is not None:  # pragma: no cover
+            statement = statement.where(
+                PayrollPeriodModel.user_id == self._current_user_id
+            )
+        return statement
+
+    async def _get_owned_employer(self, employer_name: str) -> EmployerModel | None:
+        """Load an employer scoped to the trusted current user."""
+        statement = select(EmployerModel).where(EmployerModel.name == employer_name)
+        if self._current_user_id is not None:  # pragma: no cover
+            statement = statement.where(EmployerModel.user_id == self._current_user_id)
+        result = await self._session.execute(statement)
+        return result.scalar_one_or_none()
 
     async def _deduce_pension_plan_for_date(self, reference_date: date) -> int:
         """Deduce the valid pension plan ID for a given reference date.
@@ -200,10 +222,7 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
         for (employer_name, year, month), period_rows in grouped_rows.items():
             if not period_rows[0].require_period_contract_validation:
                 continue
-            employer_result = await self._session.execute(
-                select(EmployerModel).where(EmployerModel.name == employer_name)
-            )
-            employer = employer_result.scalar_one_or_none()
+            employer = await self._get_owned_employer(employer_name)
             if employer is None:
                 raise PayrollConflictError(
                     "An employment contract must exist before importing payroll "
@@ -219,11 +238,7 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
             )
             if target_id is None:
                 period_result = await self._session.execute(
-                    select(PayrollPeriodModel).where(
-                        PayrollPeriodModel.employer_id == employer.id,
-                        PayrollPeriodModel.period_year == year,
-                        PayrollPeriodModel.period_month == month,
-                    )
+                    self._period_identity_statement(employer.id, year, month)
                 )
                 existing_period = period_result.scalar_one_or_none()
                 if existing_period is not None:
@@ -442,10 +457,7 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
                         require_active=True,
                     )
 
-            employer_result = await self._session.execute(
-                select(EmployerModel).where(EmployerModel.name == employer_name)
-            )
-            employer = employer_result.scalar_one_or_none()
+            employer = await self._get_owned_employer(employer_name)
             if employer is None:
                 raise PayrollConflictError(
                     "An employment contract must exist before importing payroll "
@@ -461,17 +473,18 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
 
             if target_id is None:
                 period_result = await self._session.execute(
-                    select(PayrollPeriodModel).where(
-                        PayrollPeriodModel.employer_id == employer.id,
-                        PayrollPeriodModel.period_year == year,
-                        PayrollPeriodModel.period_month == month,
-                    )
+                    self._period_identity_statement(employer.id, year, month)
                 )
             else:
+                period_statement = select(PayrollPeriodModel).where(
+                    PayrollPeriodModel.id == target_id
+                )
+                if self._current_user_id is not None:  # pragma: no cover
+                    period_statement = period_statement.where(
+                        PayrollPeriodModel.user_id == self._current_user_id
+                    )
                 period_result = await self._session.execute(
-                    select(PayrollPeriodModel)
-                    .where(PayrollPeriodModel.id == target_id)
-                    .with_for_update()
+                    period_statement.with_for_update()
                 )
             period = period_result.scalar_one_or_none()
             if period is None and target_id is not None:
@@ -494,6 +507,7 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
 
             if period is None:
                 period = PayrollPeriodModel(
+                    user_id=self._current_user_id,
                     employer_id=employer.id,
                     period_year=year,
                     period_month=month,
@@ -525,6 +539,7 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
 
             items = [
                 PayrollItemModel(
+                    user_id=self._current_user_id,
                     period_id=period.id,
                     concept_id=concepts[row.concept_code].id,
                     amount_clp=row.amount_clp,

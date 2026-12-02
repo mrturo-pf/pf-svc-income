@@ -35,6 +35,9 @@ class EmployerModel(Base):
     __tablename__ = "INC_EMPLOYER"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(
+        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=True
+    )
     name: Mapped[str] = mapped_column(String(120), unique=True)
     tax_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
     country_code: Mapped[str] = mapped_column(String(2), default="CL")
@@ -80,6 +83,9 @@ class EmploymentContractModel(Base):
     __tablename__ = "INC_EMP_CONT"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(
+        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=True
+    )
     employer_id: Mapped[int] = mapped_column(ForeignKey("INC_EMPLOYER.id"))
     started_at: Mapped[date] = mapped_column(Date)
     ended_at: Mapped[date | None] = mapped_column(Date, nullable=True)
@@ -97,6 +103,9 @@ class PayrollPeriodModel(Base):
     __tablename__ = "INC_PAYROLL"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(
+        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=True
+    )
     employer_id: Mapped[int] = mapped_column(ForeignKey("INC_EMPLOYER.id"))
     period_year: Mapped[int] = mapped_column("accrual_year")
     period_month: Mapped[int] = mapped_column("accrual_month")
@@ -128,6 +137,9 @@ class PayrollPeriodHealthPlanModel(Base):
 
     __tablename__ = "INC_PAY_PRD_HLTH"
 
+    user_id: Mapped[int | None] = mapped_column(
+        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=True
+    )
     period_id: Mapped[int] = mapped_column(
         "payroll_id",
         ForeignKey("INC_PAYROLL.id", ondelete="CASCADE"),
@@ -146,6 +158,9 @@ class PayrollComplementaryInsuranceModel(Base):
 
     __tablename__ = "INC_PAY_PRD_COMP"
 
+    user_id: Mapped[int | None] = mapped_column(
+        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=True
+    )
     period_id: Mapped[int] = mapped_column(
         "payroll_id",
         ForeignKey("INC_PAYROLL.id", ondelete="CASCADE"),
@@ -163,6 +178,9 @@ class PayrollItemModel(Base):
     __tablename__ = "INC_PAY_ITEM"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(
+        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=True
+    )
     period_id: Mapped[int] = mapped_column(
         "payroll_id", ForeignKey("INC_PAYROLL.id", ondelete="CASCADE")
     )

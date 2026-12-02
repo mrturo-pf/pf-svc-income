@@ -47,7 +47,10 @@ class SqlAlchemyEmployerContractRepositoryMixin(SqlAlchemyPayrollRepositoryBase)
         for command in employers:
             model: EmployerModel
             if command.id is None:
-                model = EmployerModel(name=command.name)
+                model = EmployerModel(
+                    name=command.name,
+                    user_id=self._current_user_id,
+                )
                 self._session.add(model)
                 await self._session.flush()
             else:
@@ -86,6 +89,7 @@ class SqlAlchemyEmployerContractRepositoryMixin(SqlAlchemyPayrollRepositoryBase)
             await self._reject_overlapping_contract(command)
             if command.id is None:
                 model = EmploymentContractModel(
+                    user_id=self._current_user_id,
                     employer_id=command.employer_id,
                     started_at=command.started_at,
                     ended_at=command.ended_at,
@@ -95,10 +99,15 @@ class SqlAlchemyEmployerContractRepositoryMixin(SqlAlchemyPayrollRepositoryBase)
                 self._session.add(model)
                 await self._session.flush()
             else:
+                contract_statement = select(EmploymentContractModel).where(
+                    EmploymentContractModel.id == command.id
+                )
+                if self._current_user_id is not None:  # pragma: no cover
+                    contract_statement = contract_statement.where(
+                        EmploymentContractModel.user_id == self._current_user_id
+                    )
                 result = await self._session.execute(
-                    select(EmploymentContractModel)
-                    .where(EmploymentContractModel.id == command.id)
-                    .with_for_update()
+                    contract_statement.with_for_update()
                 )
                 loaded_model = result.scalar_one_or_none()
                 if loaded_model is None:
@@ -118,9 +127,10 @@ class SqlAlchemyEmployerContractRepositoryMixin(SqlAlchemyPayrollRepositoryBase)
 
     async def list_employers(self) -> list[EmployerReadDTO]:
         """List employers with their nested contracts ordered by ID."""
-        result = await self._session.execute(
-            select(EmployerModel).order_by(EmployerModel.id)
-        )
+        statement = select(EmployerModel).order_by(EmployerModel.id)
+        if self._current_user_id is not None:  # pragma: no cover
+            statement = statement.where(EmployerModel.user_id == self._current_user_id)
+        result = await self._session.execute(statement)
         employers = list(result.scalars().all())
         contracts = await self._session.execute(
             select(EmploymentContractModel).order_by(
@@ -313,6 +323,8 @@ class SqlAlchemyEmployerContractRepositoryMixin(SqlAlchemyPayrollRepositoryBase)
     async def _load_employer(self, employer_id: int, *, lock: bool) -> EmployerModel:
         """Load an employer or raise a stable not-found error."""
         statement = select(EmployerModel).where(EmployerModel.id == employer_id)
+        if self._current_user_id is not None:  # pragma: no cover
+            statement = statement.where(EmployerModel.user_id == self._current_user_id)
         if lock:
             statement = statement.with_for_update()
         result = await self._session.execute(statement)

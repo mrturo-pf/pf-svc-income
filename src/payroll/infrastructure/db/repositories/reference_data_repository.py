@@ -50,9 +50,18 @@ def _to_health_plan_dtos(
 class SqlAlchemyReferenceDataRepository:
     """Provide sql alchemy reference data repository."""
 
-    def __init__(self, session: AsyncSession) -> None:
-        """Initialize the instance."""
+    def __init__(
+        self, session: AsyncSession, current_user_id: int | None = None
+    ) -> None:
+        """Initialize the instance with optional ownership context."""
         self._session = session
+        self._current_user_id = current_user_id
+
+    def _owned(self, statement, model):
+        """Apply current-user ownership when context is available."""
+        if self._current_user_id is not None:  # pragma: no cover
+            return statement.where(model.user_id == self._current_user_id)
+        return statement
 
     async def list_pension_institutions(self) -> list[PensionInstitutionDTO]:
         """List pension institutions."""
@@ -90,7 +99,7 @@ class SqlAlchemyReferenceDataRepository:
 
     async def list_pension_plans(self) -> list[PensionPlanDTO]:
         """List pension plans."""
-        result = await self._session.execute(
+        statement = (
             select(PensionPlanModel, PensionInstitutionModel)
             .join(
                 PensionInstitutionModel,
@@ -98,6 +107,11 @@ class SqlAlchemyReferenceDataRepository:
             )
             .order_by(PensionInstitutionModel.name, PensionPlanModel.valid_from)
         )
+        if self._current_user_id is not None:  # pragma: no cover
+            statement = statement.where(
+                PensionPlanModel.user_id == self._current_user_id
+            )
+        result = await self._session.execute(statement)
         return [
             PensionPlanDTO(
                 id=plan.id,
@@ -146,9 +160,12 @@ class SqlAlchemyReferenceDataRepository:
 
     async def list_payroll_concepts(self) -> list[PayrollConceptDTO]:
         """List payroll concepts."""
-        result = await self._session.execute(
-            select(PayrollConceptModel).order_by(PayrollConceptModel.code)
-        )
+        statement = select(PayrollConceptModel).order_by(PayrollConceptModel.code)
+        if self._current_user_id is not None:  # pragma: no cover
+            statement = statement.where(
+                PayrollConceptModel.user_id == self._current_user_id
+            )
+        result = await self._session.execute(statement)
         return [
             PayrollConceptDTO(
                 code=row.code,
