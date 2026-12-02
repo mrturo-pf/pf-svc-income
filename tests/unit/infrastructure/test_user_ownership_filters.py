@@ -50,3 +50,13 @@ def test_legacy_repository_does_not_add_ownership_predicate() -> None:
     statement = repository._owned(select(PayrollPeriodModel), PayrollPeriodModel)
 
     assert "\nWHERE " not in _sql(statement)
+
+
+def test_legacy_reference_repository_does_not_add_ownership_predicate() -> None:
+    """Reference catalog compatibility leaves statements unchanged."""
+    repository = object.__new__(SqlAlchemyReferenceDataRepository)
+    repository._current_user_id = None
+
+    statement = repository._owned(select(PayrollConceptModel), PayrollConceptModel)
+
+    assert "\nWHERE " not in _sql(statement)
