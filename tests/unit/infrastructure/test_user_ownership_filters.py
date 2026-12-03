@@ -30,16 +30,14 @@ def test_payroll_repository_filters_periods_for_current_user() -> None:
     assert 'WHERE "INC_PAYROLL"."USER_ID" =' in compiled
 
 
-def test_reference_repository_filters_personal_concepts() -> None:
-    """Reference repository ownership predicate scopes concepts to one user."""
+def test_payroll_concept_catalog_remains_global() -> None:
+    """Global payroll concepts never receive a user ownership predicate."""
     repository = object.__new__(SqlAlchemyReferenceDataRepository)
     repository._current_user_id = 42
 
     statement = repository._owned(select(PayrollConceptModel), PayrollConceptModel)
 
-    compiled = _sql(statement)
-    assert '"INC_PAY_CONCEPT"."USER_ID"' in compiled
-    assert 'WHERE "INC_PAY_CONCEPT"."USER_ID" =' in compiled
+    assert "USER_ID" not in _sql(statement)
 
 
 def test_legacy_repository_does_not_add_ownership_predicate() -> None:

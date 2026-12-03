@@ -140,9 +140,6 @@ class PayrollConceptModel(Base):
     __tablename__ = "INC_PAY_CONCEPT"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int | None] = mapped_column(
-        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=True
-    )
     code: Mapped[str] = mapped_column(String(40), unique=True)
     name: Mapped[str] = mapped_column(String(120))
     kind: Mapped[PayrollConceptKind] = mapped_column(
