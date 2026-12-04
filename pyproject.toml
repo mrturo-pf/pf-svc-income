@@ -54,6 +54,8 @@ filterwarnings = [
   # deprecated in favor of anyio.from_thread.BlockingPortal. This is a
   # third-party library internal, not something we can fix here.
   "ignore:The anyio.abc.BlockingPortal alias is deprecated.*:DeprecationWarning",
+  # FastAPI currently imports this deprecated OpenTelemetry compatibility module.
+  "ignore:The opentelemetry\\._logs module is deprecated.*:DeprecationWarning",
 ]
 
 [tool.ruff]
