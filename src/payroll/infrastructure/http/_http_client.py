@@ -49,7 +49,7 @@ class PfSvcReferenceClientBase:
         cache_ttl_seconds: int = 300,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
-        """Initialize with a pf-svc-reference URL, API key, and optional cache clock.
+        """Initialize with a pf-svc-reference URL and optional cache clock.
 
         Args:
             base_url: Base URL of the pf-svc-reference service (no trailing slash).

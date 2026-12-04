@@ -28,12 +28,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # Pull the latest Debian security patches for OS packages baked into the base
-# image (gzip, libpcre2, libsqlite3, perl-base, etc.). python:3.12-slim is a
-# floating tag; Trivy's vuln DB updates daily and will flag whatever CVEs were
-# published against the image's OS packages since it was last rebuilt, even
-# when our own dependencies haven't changed at all.
+# image (gzip, libpcre2, libsqlite3, perl-base, OpenSSL, etc.).
+# python:3.12-slim is a floating tag; Trivy's vuln DB updates daily and will flag
+# whatever CVEs were published against the image's OS packages since it was last
+# rebuilt, even when our own dependencies haven't changed at all. Name OpenSSL
+# packages explicitly because a generic upgrade can leave them behind when the
+# base image and repository metadata are temporarily out of sync.
 RUN apt-get update \
-    && apt-get install --only-upgrade --no-install-recommends -y zlib1g \
+    && apt-get install --only-upgrade --no-install-recommends -y \
+      zlib1g openssl libssl3t64 openssl-provider-legacy \
     && apt-get upgrade -y \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*

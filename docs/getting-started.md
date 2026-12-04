@@ -46,20 +46,15 @@ cd ../pf-svc-income
 make env-write
 ```
 
-This creates `.env` from `.env.example`. **Important:** Edit `.env` and set a secure API key:
-
-```bash
-# Edit .env
-PF_SVC_API_KEY=your-secure-api-key-here
-```
+This creates `.env` from `.env.example`. The local service does not require a client API key.
+Production authentication is enforced by the gateway proxy with a Google identity token and
+trusted user context.
 
 `.env` also ships with generic (non-functional) placeholder values for
 `CORPORATIVE_PIP_INDEX`/`CORPORATIVE_NPM_REGISTRY`/`CORPORATIVE_PROXY` — see
 [pf-svc-common's Makefile guide](https://github.com/mrturo-pf/pf-svc-common/blob/main/make/README.md#corporate-vpn-support)
 for how to override them and why VPN auto-detection silently no-ops without an
 override.
-
-The API key is required for all authenticated endpoints (all except `/health`).
 
 ## Step 5: Run the service
 
@@ -79,11 +74,9 @@ Open your browser and navigate to:
 http://localhost:8000/docs
 ```
 
-1. Click **Authorize** button (top right)
-2. Enter your `PF_SVC_API_KEY` from `.env`
-3. Click **Authorize** then **Close**
-4. Try the `GET /health` endpoint (no auth required)
-5. Try the `POST /payroll/import/spreadsheet` endpoint (requires auth)
+1. No client API-key authorization is required for local direct requests
+2. Try the `GET /health` endpoint
+3. Try the `POST /payroll/import/spreadsheet` endpoint
 
 ### Option B: curl (Terminal)
 
@@ -91,11 +84,11 @@ http://localhost:8000/docs
 # Health check (no auth required)
 curl http://localhost:8000/health
 
-# List payroll periods (requires API key)
-curl -H "X-API-Key: your-api-key-here" http://localhost:8000/payroll
+# List payroll periods
+curl http://localhost:8000/payroll
 
 # Get one payroll period
-curl -H "X-API-Key: your-api-key-here" http://localhost:8000/payroll/1
+curl http://localhost:8000/payroll/1
 ```
 
 Expected response for `/health`:
@@ -171,16 +164,6 @@ kill -9 <PID>
 # Or use a different port
 uvicorn payroll.interfaces.api.main:app --port 8002 --reload
 ```
-
-### API key not working
-
-**Error:** `403 Forbidden` when calling endpoints
-
-**Solution:**
-1. Check `.env` file contains `PF_SVC_API_KEY=...`
-2. Restart the service after editing `.env`
-3. In Swagger UI, use the **Authorize** button (not query param)
-4. In curl, use header: `-H "X-API-Key: your-key"`
 
 ### pf-svc-reference connection error
 
