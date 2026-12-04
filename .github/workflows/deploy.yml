@@ -121,7 +121,7 @@ permissions:
 jobs:
   deploy:
     name: Validation
-    uses: mrturo-pf/pf-svc-common/.github/workflows/deploy-reusable.yml@6c77b25e0ae15e974abd4ca2fa1f4f29d724f5bc
+    uses: mrturo-pf/pf-svc-common/.github/workflows/deploy-reusable.yml@68a95def902c237f91907121f4636bb7622aab1d
     with:
       repo_name: pf-svc-income
       # Injects the PF_SVC_INCOME_DATABASE_URL secret into the app as PF_SVC_INCOME_DATABASE_URL.
