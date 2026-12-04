@@ -16,7 +16,6 @@ include ../pf-svc-common/make/common.mk
 DB_CONTAINER ?= pf-db-db-1
 PF_SVC_INCOME_DATABASE_URL ?= postgresql+asyncpg://pf_db:pf_db@localhost:5432/pf_db
 PF_SVC_REFERENCE_URL ?= http://localhost:8001
-PF_SVC_API_KEY ?= change-me-before-use
 
 # ============================================================================
 # Service-specific targets
@@ -26,7 +25,6 @@ PF_SVC_API_KEY ?= change-me-before-use
 env-write: ## Write .env file with service-specific defaults (delegates to scripts/write_env.sh)
 	@PF_SVC_INCOME_DATABASE_URL="$(PF_SVC_INCOME_DATABASE_URL)" \
 		PF_SVC_REFERENCE_URL="$(PF_SVC_REFERENCE_URL)" \
-		PF_SVC_API_KEY="$(PF_SVC_API_KEY)" \
 		CORPORATIVE_PIP_INDEX="$(CORPORATIVE_PIP_INDEX)" \
 		CORPORATIVE_NPM_REGISTRY="$(CORPORATIVE_NPM_REGISTRY)" \
 		CORPORATIVE_PROXY="$(CORPORATIVE_PROXY)" \
@@ -41,7 +39,6 @@ local-up: ## Start full local stack (DB verification, env, deps, API)
 		DB_CONTAINER="$(DB_CONTAINER)" \
 		PF_SVC_INCOME_DATABASE_URL="$(PF_SVC_INCOME_DATABASE_URL)" \
 		PF_SVC_REFERENCE_URL="$(PF_SVC_REFERENCE_URL)" \
-		PF_SVC_API_KEY="$(PF_SVC_API_KEY)" \
 		CORPORATIVE_PIP_INDEX="$(CORPORATIVE_PIP_INDEX)" \
 		CORPORATIVE_NPM_REGISTRY="$(CORPORATIVE_NPM_REGISTRY)" \
 		CORPORATIVE_PROXY="$(CORPORATIVE_PROXY)" \
