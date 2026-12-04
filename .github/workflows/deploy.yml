@@ -121,12 +121,13 @@ permissions:
 jobs:
   deploy:
     name: Validation
-    uses: mrturo-pf/pf-svc-common/.github/workflows/deploy-reusable.yml@868eb860aeaec107d791b806d8c26d8d72878457
+    uses: mrturo-pf/pf-svc-common/.github/workflows/deploy-reusable.yml@8eb142b6f6153f1b12f96e3f49c14ce4fd8795b4
     with:
       repo_name: pf-svc-income
       # Injects the PF_SVC_INCOME_DATABASE_URL secret into the app as PF_SVC_INCOME_DATABASE_URL.
       # Uses the platform-aware jscpd package resolver from pf-svc-common.
       database_secret_name: PF_SVC_INCOME_DATABASE_URL
+      api_key_secret_name: ''
       workload_identity_provider: projects/646185261155/locations/global/workloadIdentityPools/github-actions/providers/github-actions-oidc
       deployer_service_account: pf-svc-income-deployer@coreassistant-474022.iam.gserviceaccount.com
       dependency_service_name: ''
