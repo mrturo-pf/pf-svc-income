@@ -117,6 +117,9 @@ jobs:
       dependency_service_name: ''
       dependency_url: https://pf-svc-reference-yqd4p7fzaa-uc.a.run.app
       dependency_env_name: PF_SVC_REFERENCE_URL
-      smoke_url: https://pf-svc-88uq0qjn.uc.gateway.dev/income/health
-      smoke_requires_auth: false
+      # Smoke-test the private Cloud Run service directly with an identity token.
+      # The public API Gateway requires a separate API-key contract and is not the
+      # deployer's health-check target.
+      smoke_url: ''
+      smoke_requires_auth: true
     secrets: inherit
