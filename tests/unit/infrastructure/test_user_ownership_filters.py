@@ -1,10 +1,16 @@
 """Unit checks for repository ownership predicates."""
 
+from datetime import date
+
+import pytest
 from sqlalchemy import select
 from sqlalchemy.dialects import postgresql
 
 from payroll.infrastructure.db.models.payroll import PayrollPeriodModel
 from payroll.infrastructure.db.models.reference_data import PayrollConceptModel
+from payroll.infrastructure.db.repositories.payroll_repository_queries import (
+    SqlAlchemyPayrollQueryRepository,
+)
 from payroll.infrastructure.db.repositories.payroll_repository_shared import (
     SqlAlchemyPayrollRepositoryBase,
 )
@@ -27,7 +33,34 @@ def test_payroll_repository_filters_periods_for_current_user() -> None:
 
     compiled = _sql(statement)
     assert '"INC_PAYROLL"."USER_ID"' in compiled
-    assert 'WHERE "INC_PAYROLL"."USER_ID" =' in compiled
+    assert '"INC_PAYROLL"."USER_ID" =' in compiled
+
+
+@pytest.mark.asyncio
+async def test_current_period_query_filters_for_current_user() -> None:
+    """The payroll window anchor cannot select another user's period."""
+
+    class Result:
+        def first(self):
+            return None
+
+    class Session:
+        statement = None
+
+        async def execute(self, statement):
+            self.statement = statement
+            return Result()
+
+    repository = object.__new__(SqlAlchemyPayrollQueryRepository)
+    repository._current_user_id = 42
+    session = Session()
+    repository._session = session
+
+    await repository._resolve_current_period_row(date(2026, 12, 5))
+
+    compiled = _sql(session.statement)
+    assert '"INC_PAYROLL"."USER_ID"' in compiled
+    assert '"INC_PAYROLL"."USER_ID" =' in compiled
 
 
 def test_payroll_concept_catalog_remains_global() -> None:

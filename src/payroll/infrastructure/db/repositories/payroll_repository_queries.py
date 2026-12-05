@@ -226,7 +226,7 @@ class SqlAlchemyPayrollQueryRepository(SqlAlchemyPayrollRepositoryBase):
         in both places, kept in one place to avoid the two ever silently
         drifting apart.
         """
-        result = await self._session.execute(
+        statement = (
             select(PayrollPeriodModel, EmployerModel)
             .join(EmployerModel, PayrollPeriodModel.employer_id == EmployerModel.id)
             .where(PayrollPeriodModel.declared_net_pay_clp.is_not(None))
@@ -237,6 +237,7 @@ class SqlAlchemyPayrollQueryRepository(SqlAlchemyPayrollRepositoryBase):
             )
             .limit(1)
         )
+        result = await self._session.execute(self._owned(statement, PayrollPeriodModel))
         return result.first()
 
     async def _fetch_summary_amounts_map(
@@ -393,7 +394,7 @@ class SqlAlchemyPayrollQueryRepository(SqlAlchemyPayrollRepositoryBase):
 
         # Fetch one extra period beyond previous_count to serve as
         # lookback for the oldest window entry.
-        previous_result = await self._session.execute(
+        previous_statement = (
             select(PayrollPeriodModel)
             .where(PayrollPeriodModel.payment_date < current_start)
             .order_by(
@@ -401,6 +402,9 @@ class SqlAlchemyPayrollQueryRepository(SqlAlchemyPayrollRepositoryBase):
                 PayrollPeriodModel.id.desc(),
             )
             .limit(previous_count + 1)
+        )
+        previous_result = await self._session.execute(
+            self._owned(previous_statement, PayrollPeriodModel)
         )
         all_previous_fetched = list(previous_result.scalars().all())
         # all_previous_fetched is ordered most-recent-first (DESC);
@@ -809,7 +813,7 @@ class SqlAlchemyPayrollQueryRepository(SqlAlchemyPayrollRepositoryBase):
             return None
         target_period, target_employer = target_row
 
-        predecessor_result = await self._session.execute(
+        predecessor_statement = (
             select(PayrollPeriodModel)
             .where(PayrollPeriodModel.payment_date < target_period.payment_date)
             .order_by(
@@ -817,6 +821,9 @@ class SqlAlchemyPayrollQueryRepository(SqlAlchemyPayrollRepositoryBase):
                 PayrollPeriodModel.id.desc(),
             )
             .limit(1)
+        )
+        predecessor_result = await self._session.execute(
+            self._owned(predecessor_statement, PayrollPeriodModel)
         )
         predecessor_period = predecessor_result.scalar_one_or_none()
 
