@@ -117,13 +117,15 @@ def get_complementary_insurance_repository(
 
 
 def get_template_repository(
+    user_id: int | None = Header(default=None, alias="X-PF-User-ID"),
     session: AsyncSession = Depends(get_session),
 ) -> TemplateRepository:
-    """Get the full PDF template repository (CRUD), used by /payroll/templates."""
-    return SqlAlchemyTemplateRepository(session)
+    """Get the full PDF template repository with trusted ownership context."""
+    return SqlAlchemyTemplateRepository(session, user_id)
 
 
 def get_template_reader(
+    user_id: int | None = Header(default=None, alias="X-PF-User-ID"),
     session: AsyncSession = Depends(get_session),
 ) -> TemplateReader:
     """Get a read-only PDF template reader, used by PreviewPdfImport.
@@ -132,7 +134,7 @@ def get_template_reader(
     satisfies both Protocols -- but resolved through its own dependency so
     PreviewPdfImport's wiring only ever declares the narrower port it needs.
     """
-    return SqlAlchemyTemplateRepository(session)
+    return SqlAlchemyTemplateRepository(session, user_id)
 
 
 def get_import_payroll_use_case(
