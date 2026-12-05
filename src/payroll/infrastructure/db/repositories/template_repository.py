@@ -84,9 +84,18 @@ def _to_dto(
 class SqlAlchemyTemplateRepository:
     """Provide SQLAlchemy-backed PDF template storage."""
 
-    def __init__(self, session: AsyncSession) -> None:
-        """Initialize the instance."""
+    def __init__(
+        self, session: AsyncSession, current_user_id: int | None = None
+    ) -> None:
+        """Initialize the repository with optional trusted ownership context."""
         self._session = session
+        self._current_user_id = current_user_id
+
+    def _owned(self, statement):
+        """Apply the trusted current-user predicate when available."""
+        if self._current_user_id is not None:
+            return statement.where(PdfTemplateModel.user_id == self._current_user_id)
+        return statement
 
     async def list_active_templates(self) -> list[PdfTemplateDTO]:
         """List every active template, fields included.
@@ -101,7 +110,7 @@ class SqlAlchemyTemplateRepository:
         self, *, include_inactive: bool = False
     ) -> list[PdfTemplateDTO]:
         """List templates, active-only by default."""
-        statement = (
+        statement = self._owned(
             select(PdfTemplateModel)
             .options(selectinload(PdfTemplateModel.fields))
             .order_by(PdfTemplateModel.template_id)
@@ -117,7 +126,7 @@ class SqlAlchemyTemplateRepository:
         self, template_id: str, *, include_inactive: bool = False
     ) -> PdfTemplateDTO | None:
         """Get one template by its external template_id, or None if not found."""
-        statement = (
+        statement = self._owned(
             select(PdfTemplateModel)
             .options(selectinload(PdfTemplateModel.fields))
             .where(PdfTemplateModel.template_id == template_id)
@@ -140,6 +149,7 @@ class SqlAlchemyTemplateRepository:
             employer_match_pattern=template.employer_match_pattern,
             version=template.version,
             is_active=True,
+            user_id=self._current_user_id,
             fields=await self._to_field_models(template.fields),
         )
         self._session.add(model)
@@ -291,7 +301,7 @@ class SqlAlchemyTemplateRepository:
         to PUT/DELETE an already-deactivated template), so there was never a
         real caller for an active-only variant of this private helper.
         """
-        statement = (
+        statement = self._owned(
             select(PdfTemplateModel)
             .options(selectinload(PdfTemplateModel.fields))
             .where(PdfTemplateModel.template_id == template_id)

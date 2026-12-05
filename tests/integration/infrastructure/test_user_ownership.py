@@ -73,9 +73,8 @@ async def test_user_a_cannot_read_user_b_income_entities() -> None:
         )
         await raw.execute(
             'INSERT INTO "INC_PAY_CONCEPT" '
-            '("USER_ID", code, name, kind, is_taxable) '
-            "VALUES ($1, $2, 'Owner B concept', 'income', true)",
-            user_b,
+            "(code, name, kind, is_taxable) "
+            "VALUES ($1, 'Shared test concept', 'income', true)",
             f"OWN_B_{suffix}",
         )
         await raw.execute(
@@ -101,7 +100,10 @@ async def test_user_a_cannot_read_user_b_income_entities() -> None:
 
                 assert await reference_a.list_pension_plans() == []
                 assert len(await reference_b.list_pension_plans()) == 1
-                assert await reference_a.list_payroll_concepts() == []
+                concepts_a = await reference_a.list_payroll_concepts()
+                concepts_b = await reference_b.list_payroll_concepts()
+                assert any(concept.code == f"OWN_B_{suffix}" for concept in concepts_a)
+                assert any(concept.code == f"OWN_B_{suffix}" for concept in concepts_b)
                 with pytest.raises(PayrollPeriodNotFoundError):
                     await payroll_a._get_period(period_id)
                 assert await templates_a.get_template(f"template-{suffix}") is None

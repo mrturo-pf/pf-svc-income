@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects import postgresql
 
 from payroll.infrastructure.db.models.payroll import PayrollPeriodModel
+from payroll.infrastructure.db.models.pdf_template import PdfTemplateModel
 from payroll.infrastructure.db.models.reference_data import PayrollConceptModel
 from payroll.infrastructure.db.repositories.payroll_repository_queries import (
     SqlAlchemyPayrollQueryRepository,
@@ -16,6 +17,9 @@ from payroll.infrastructure.db.repositories.payroll_repository_shared import (
 )
 from payroll.infrastructure.db.repositories.reference_data_repository import (
     SqlAlchemyReferenceDataRepository,
+)
+from payroll.infrastructure.db.repositories.template_repository import (
+    SqlAlchemyTemplateRepository,
 )
 
 
@@ -61,6 +65,17 @@ async def test_current_period_query_filters_for_current_user() -> None:
     compiled = _sql(session.statement)
     assert '"INC_PAYROLL"."USER_ID"' in compiled
     assert '"INC_PAYROLL"."USER_ID" =' in compiled
+
+
+def test_template_repository_filters_for_current_user() -> None:
+    """Template ownership predicate contains the trusted current user ID."""
+    repository = object.__new__(SqlAlchemyTemplateRepository)
+    repository._current_user_id = 42
+
+    statement = repository._owned(select(PdfTemplateModel))
+
+    compiled = _sql(statement)
+    assert '"INC_PAY_PDF_TEMPLATE"."USER_ID" =' in compiled
 
 
 def test_payroll_concept_catalog_remains_global() -> None:
