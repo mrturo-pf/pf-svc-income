@@ -130,6 +130,7 @@ make check                 # lint → dead-code → typecheck → dup-check → 
 
 Do not implement, add, restore, or expand any product-facing CLI command in `pf-svc-income`. Existing development, deployment, and automation commands such as `make` and repository scripts may still be used unless explicitly prohibited. Use the supported HTTP API and existing automation instead. Any exception requires explicit user approval first.
 
+## GitHub operations
 
 Before any interaction with GitHub using `gh`, including read-only commands, execute
 `unset-proxies` first:
@@ -152,6 +153,7 @@ source "$HOME/Documents/scripts/unset_proxies.sh"
 
 Only then run `gh`. This applies to every `gh` command in this repository.
 
+## CI/CD pipeline
 
 See [`docs/deployment.md`](docs/deployment.md) for the complete deployment guide:
 - Pipeline jobs (test, build, deploy, notify)
