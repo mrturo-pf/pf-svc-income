@@ -132,26 +132,9 @@ Do not implement, add, restore, or expand any product-facing CLI command in `pf-
 
 ## GitHub operations
 
-Before any interaction with GitHub using `gh`, including read-only commands, execute
-`unset-proxies` first:
-
-```bash
-unset-proxies
-```
-
-The alias is defined in `~/.zshrc` as:
-
-```bash
-alias unset-proxies="source $HOME/Documents/scripts/unset_proxies.sh"
-```
-
-If aliases are unavailable in the current shell, run:
-
-```bash
-source "$HOME/Documents/scripts/unset_proxies.sh"
-```
-
-Only then run `gh`. This applies to every `gh` command in this repository.
+Before any `gh` command, including read-only ones, clear HTTP(S) proxy environment
+variables in the same shell (`unset HTTP_PROXY HTTPS_PROXY ALL_PROXY NO_PROXY http_proxy https_proxy all_proxy no_proxy`).
+See the root [GitHub and network operations](https://github.com/mrturo-pf/pf-base/blob/main/AGENTS.md#github-and-network-operations) rules.
 
 ## CI/CD pipeline
 
