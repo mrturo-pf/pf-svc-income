@@ -46,9 +46,11 @@ cd ../pf-svc-income
 make env-write
 ```
 
-This creates `.env` from `.env.example`. The local service does not require a client API key.
-Production authentication is enforced by the gateway proxy with a Google identity token and
-trusted user context.
+This creates `.env` from `.env.example`. The local service does not require a client API key (the legacy API key was retired).
+In production, `pf-svc-gateway-proxy` validates the user JWT and forwards the trusted
+`X-PF-User-ID`/`X-PF-User-Status` headers; production sets `AUTH_MODE=USER_ONLY`
+(the code default is `LEGACY_ONLY`). See
+[Authentication and ownership](api.md#authentication-and-ownership).
 
 `.env` also ships with generic (non-functional) placeholder values for
 `CORPORATIVE_PIP_INDEX`/`CORPORATIVE_NPM_REGISTRY`/`CORPORATIVE_PROXY` — see
@@ -74,7 +76,7 @@ Open your browser and navigate to:
 http://localhost:8000/docs
 ```
 
-1. No client API-key authorization is required for local direct requests
+1. No client API key is required for local direct requests, but every endpoint that touches owned data needs a trusted `X-PF-User-ID` header (a positive integer matching a `USR_USER` row); without it the response is `401 USER_CONTEXT_REQUIRED`. Only `/health` and the docs endpoints are open
 2. Try the `GET /health` endpoint
 3. Try the `POST /payroll/import/spreadsheet` endpoint
 
@@ -94,7 +96,7 @@ curl http://localhost:8000/payroll/1
 Expected response for `/health`:
 
 ```json
-{"status":"ok"}
+{"status":"ok","service":"pf-svc-income","uptime_seconds":1.234}
 ```
 
 HTTP API clients can use the documented payroll, import, PDF-preview, and reference-data endpoints. The project no longer provides a CLI.

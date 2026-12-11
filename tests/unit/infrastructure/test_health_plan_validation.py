@@ -24,7 +24,8 @@ async def test_health_plan_validation_rejects_inactive_institution() -> None:
                     )
                 )
             ]
-        )
+        ),
+        current_user_id=1,
     )  # type: ignore[arg-type]
 
     with pytest.raises(

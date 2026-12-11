@@ -78,31 +78,36 @@ def test_template_repository_filters_for_current_user() -> None:
     assert '"INC_PAY_PDF_TEMPLATE"."USER_ID" =' in compiled
 
 
-def test_payroll_concept_catalog_remains_global() -> None:
+class _Rows:
+    """Result double exposing no rows."""
+
+    def scalars(self):
+        """Return itself."""
+        return self
+
+    def all(self):
+        """Return no rows."""
+        return []
+
+
+class _CapturingSession:
+    """Session double recording the last executed statement."""
+
+    statement = None
+
+    async def execute(self, statement):
+        """Record the statement and return no rows."""
+        self.statement = statement
+        return _Rows()
+
+
+@pytest.mark.asyncio
+async def test_payroll_concept_catalog_remains_global() -> None:
     """Global payroll concepts never receive a user ownership predicate."""
-    repository = object.__new__(SqlAlchemyReferenceDataRepository)
-    repository._current_user_id = 42
+    session = _CapturingSession()
+    repository = SqlAlchemyReferenceDataRepository(session, 42)  # type: ignore[arg-type]
 
-    statement = repository._owned(select(PayrollConceptModel), PayrollConceptModel)
+    await repository.list_payroll_concepts()
 
-    assert "USER_ID" not in _sql(statement)
-
-
-def test_legacy_repository_does_not_add_ownership_predicate() -> None:
-    """Legacy compatibility leaves statements unchanged without a user context."""
-    repository = object.__new__(SqlAlchemyPayrollRepositoryBase)
-    repository._current_user_id = None
-
-    statement = repository._owned(select(PayrollPeriodModel), PayrollPeriodModel)
-
-    assert "\nWHERE " not in _sql(statement)
-
-
-def test_legacy_reference_repository_does_not_add_ownership_predicate() -> None:
-    """Reference catalog compatibility leaves statements unchanged."""
-    repository = object.__new__(SqlAlchemyReferenceDataRepository)
-    repository._current_user_id = None
-
-    statement = repository._owned(select(PayrollConceptModel), PayrollConceptModel)
-
-    assert "\nWHERE " not in _sql(statement)
+    assert "USER_ID" not in _sql(session.statement)
+    assert not hasattr(PayrollConceptModel, "user_id")

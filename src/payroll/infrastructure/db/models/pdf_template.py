@@ -29,8 +29,8 @@ class PdfTemplateModel(Base):
     __tablename__ = "INC_PAY_PDF_TEMPLATE"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int | None] = mapped_column(
-        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=True
+    user_id: Mapped[int] = mapped_column(
+        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=False
     )
     template_id: Mapped[str] = mapped_column(String(80), unique=True)
     # Required: a template may only be created for an employer that already

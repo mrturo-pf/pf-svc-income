@@ -34,18 +34,36 @@ def test_get_transactional_delete_payroll_periods_use_case_is_instantiable() -> 
     assert isinstance(use_case, DeletePayrollPeriods)
 
 
+def test_every_owned_repository_factory_depends_on_the_user_dependency() -> None:
+    """No repository factory can be resolved without the strict user dependency."""
+    from fastapi.dependencies.utils import get_dependant
+
+    factories = [
+        dependencies.get_reference_data_repository,
+        dependencies.get_payroll_repository,
+        dependencies.get_complementary_insurance_repository,
+        dependencies.get_template_repository,
+        dependencies.get_template_reader,
+        dependencies.get_transactional_payroll_repository,
+        dependencies.get_transactional_complementary_insurance_repository,
+    ]
+    for factory in factories:
+        calls = {sub.call for sub in get_dependant(path="/", call=factory).dependencies}
+        assert dependencies.get_current_user_id in calls, factory.__name__
+
+
 def test_get_complementary_insurance_repository() -> None:
     """Test getting complementary insurance repository."""
     session = MagicMock()
-    repository = get_complementary_insurance_repository(session)
-    assert repository is not None
+    repository = get_complementary_insurance_repository(user_id=7, session=session)
+    assert repository._current_user_id == 7
 
 
 def test_get_template_repository() -> None:
     """Test getting the full CRUD template repository."""
     session = MagicMock()
-    repository = get_template_repository(session)
-    assert repository is not None
+    repository = get_template_repository(user_id=7, session=session)
+    assert repository._current_user_id == 7
 
 
 def test_get_template_reader() -> None:
@@ -56,8 +74,8 @@ def test_get_template_reader() -> None:
     provider, so this covers that provider function's body too.
     """
     session = MagicMock()
-    reader = get_template_reader(session)
-    assert reader is not None
+    reader = get_template_reader(user_id=7, session=session)
+    assert reader._current_user_id == 7
 
 
 def test_get_process_imported_payroll_periods_use_case_is_instantiable() -> None:
@@ -99,15 +117,17 @@ async def test_get_transactional_session_manages_lifecycle(
 def test_get_transactional_payroll_repository() -> None:
     """Test building a payroll repository bound to a transactional scope."""
     scope = MagicMock(session=MagicMock())
-    repository = get_transactional_payroll_repository(scope)
-    assert repository is not None
+    repository = get_transactional_payroll_repository(user_id=7, scope=scope)
+    assert repository._current_user_id == 7
 
 
 def test_get_transactional_complementary_insurance_repository() -> None:
     """Test building a complementary insurance repository from the scope."""
     scope = MagicMock(session=MagicMock())
-    repository = get_transactional_complementary_insurance_repository(scope)
-    assert repository is not None
+    repository = get_transactional_complementary_insurance_repository(
+        user_id=7, scope=scope
+    )
+    assert repository._current_user_id == 7
 
 
 def test_get_transactional_import_payroll_use_case_is_instantiable() -> None:

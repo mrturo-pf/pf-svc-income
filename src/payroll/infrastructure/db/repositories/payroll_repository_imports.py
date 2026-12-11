@@ -47,7 +47,8 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
         self,
         session: AsyncSession,
         market_data_repository: MarketDataRepository | None = None,
-        current_user_id: int | None = None,
+        *,
+        current_user_id: int,
     ) -> None:
         """Initialize the instance.
 
@@ -58,27 +59,30 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
         SqlAlchemyPayrollRepository's MRO, so without this explicit forward
         the facade would silently drop the parameter for every caller.
         """
-        super().__init__(session, market_data_repository, current_user_id)
-        self._reference_data_repository = SqlAlchemyReferenceDataRepository(session)
+        super().__init__(
+            session, market_data_repository, current_user_id=current_user_id
+        )
+        self._reference_data_repository = SqlAlchemyReferenceDataRepository(
+            session, self._current_user_id
+        )
 
     def _period_identity_statement(self, employer_id: int, year: int, month: int):
         """Build one ownership-aware natural-period query."""
-        statement = select(PayrollPeriodModel).where(
-            PayrollPeriodModel.employer_id == employer_id,
-            PayrollPeriodModel.period_year == year,
-            PayrollPeriodModel.period_month == month,
+        return self._owned(
+            select(PayrollPeriodModel).where(
+                PayrollPeriodModel.employer_id == employer_id,
+                PayrollPeriodModel.period_year == year,
+                PayrollPeriodModel.period_month == month,
+            ),
+            PayrollPeriodModel,
         )
-        if self._current_user_id is not None:  # pragma: no cover
-            statement = statement.where(
-                PayrollPeriodModel.user_id == self._current_user_id
-            )
-        return statement
 
     async def _get_owned_employer(self, employer_name: str) -> EmployerModel | None:
         """Load an employer scoped to the trusted current user."""
-        statement = select(EmployerModel).where(EmployerModel.name == employer_name)
-        if self._current_user_id is not None:  # pragma: no cover
-            statement = statement.where(EmployerModel.user_id == self._current_user_id)
+        statement = self._owned(
+            select(EmployerModel).where(EmployerModel.name == employer_name),
+            EmployerModel,
+        )
         result = await self._session.execute(statement)
         return result.scalar_one_or_none()
 
@@ -197,12 +201,14 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
         """Replace period health plan snapshot rows."""
         await self._session.execute(
             delete(PayrollPeriodHealthPlanModel).where(
-                PayrollPeriodHealthPlanModel.period_id == period.id
+                PayrollPeriodHealthPlanModel.period_id == period.id,
+                PayrollPeriodHealthPlanModel.user_id == self._current_user_id,
             )
         )
         self._session.add_all(
             [
                 PayrollPeriodHealthPlanModel(
+                    user_id=self._current_user_id,
                     period_id=period.id,
                     health_plan_id=plan_id,
                 )
@@ -256,6 +262,7 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
                 month_end = date(year, month, calendar.monthrange(year, month)[1])
                 contract_result = await self._session.execute(
                     select(EmploymentContractModel.id).where(
+                        EmploymentContractModel.user_id == self._current_user_id,
                         EmploymentContractModel.employer_id == employer.id,
                         EmploymentContractModel.started_at <= month_end,
                         (
@@ -303,6 +310,7 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
             period_result = await self._session.execute(
                 select(PayrollPeriodModel)
                 .where(
+                    PayrollPeriodModel.user_id == self._current_user_id,
                     PayrollPeriodModel.period_year == year,
                     PayrollPeriodModel.period_month == month,
                 )
@@ -476,15 +484,13 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
                     self._period_identity_statement(employer.id, year, month)
                 )
             else:
-                period_statement = select(PayrollPeriodModel).where(
-                    PayrollPeriodModel.id == target_id
-                )
-                if self._current_user_id is not None:  # pragma: no cover
-                    period_statement = period_statement.where(
-                        PayrollPeriodModel.user_id == self._current_user_id
-                    )
                 period_result = await self._session.execute(
-                    period_statement.with_for_update()
+                    self._owned(
+                        select(PayrollPeriodModel).where(
+                            PayrollPeriodModel.id == target_id
+                        ),
+                        PayrollPeriodModel,
+                    ).with_for_update()
                 )
             period = period_result.scalar_one_or_none()
             if period is None and target_id is not None:
@@ -530,7 +536,8 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
                     period.pension_plan_id = pension_plan_id
                 await self._session.execute(
                     delete(PayrollItemModel).where(
-                        PayrollItemModel.period_id == period.id
+                        PayrollItemModel.period_id == period.id,
+                        PayrollItemModel.user_id == self._current_user_id,
                     )
                 )
 
@@ -584,9 +591,10 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
     async def delete_periods(self, period_ids: list[int]) -> None:
         """Delete locked periods and refresh the summary once."""
         result = await self._session.execute(
-            select(PayrollPeriodModel)
-            .where(PayrollPeriodModel.id.in_(period_ids))
-            .with_for_update()
+            self._owned(
+                select(PayrollPeriodModel).where(PayrollPeriodModel.id.in_(period_ids)),
+                PayrollPeriodModel,
+            ).with_for_update()
         )
         periods = list(result.scalars().all())
         found_ids = {period.id for period in periods}
@@ -594,20 +602,29 @@ class SqlAlchemyPayrollImportRepository(SqlAlchemyPayrollRepositoryBase):
         if missing_ids:
             raise PayrollNotFoundError(f"Payroll periods do not exist: {missing_ids}.")
 
+        user_id = self._current_user_id
         await self._session.execute(
             delete(PayrollComplementaryInsuranceModel).where(
-                PayrollComplementaryInsuranceModel.period_id.in_(period_ids)
+                PayrollComplementaryInsuranceModel.period_id.in_(period_ids),
+                PayrollComplementaryInsuranceModel.user_id == user_id,
             )
         )
         await self._session.execute(
             delete(PayrollPeriodHealthPlanModel).where(
-                PayrollPeriodHealthPlanModel.period_id.in_(period_ids)
+                PayrollPeriodHealthPlanModel.period_id.in_(period_ids),
+                PayrollPeriodHealthPlanModel.user_id == user_id,
             )
         )
         await self._session.execute(
-            delete(PayrollItemModel).where(PayrollItemModel.period_id.in_(period_ids))
+            delete(PayrollItemModel).where(
+                PayrollItemModel.period_id.in_(period_ids),
+                PayrollItemModel.user_id == user_id,
+            )
         )
         await self._session.execute(
-            delete(PayrollPeriodModel).where(PayrollPeriodModel.id.in_(period_ids))
+            delete(PayrollPeriodModel).where(
+                PayrollPeriodModel.id.in_(period_ids),
+                PayrollPeriodModel.user_id == user_id,
+            )
         )
         await self._refresh_summary_view()

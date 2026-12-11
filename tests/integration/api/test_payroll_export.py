@@ -6,10 +6,12 @@ GET /payroll/spreadsheet and GET /payroll/spreadsheet/template.
 from datetime import date
 from decimal import Decimal
 
-from fastapi.testclient import TestClient
 
 from helpers.export_fakes import FakePayrollRepository
 from helpers.period_detail_builders import build_acme_period_detail
+from fastapi.testclient import TestClient
+
+from helpers.http_client import trusted_client
 from payroll.application.dto import (
     ExportPayrollFiltersDTO,
     PayrollItemDetailDTO,
@@ -49,7 +51,7 @@ def _build_detail(period_id: int, employer: str = "ACME") -> PayrollPeriodDetail
 
 
 def _client() -> TestClient:
-    return TestClient(app, headers={"X-API-Key": "test-key"})
+    return trusted_client(app)
 
 
 def test_get_spreadsheet_template_csv_needs_no_repository() -> None:

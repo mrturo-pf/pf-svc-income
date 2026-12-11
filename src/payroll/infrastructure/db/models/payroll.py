@@ -35,8 +35,8 @@ class EmployerModel(Base):
     __tablename__ = "INC_EMPLOYER"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int | None] = mapped_column(
-        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=True
+    user_id: Mapped[int] = mapped_column(
+        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=False
     )
     name: Mapped[str] = mapped_column(String(120), unique=True)
     tax_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
@@ -83,8 +83,8 @@ class EmploymentContractModel(Base):
     __tablename__ = "INC_EMP_CONT"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int | None] = mapped_column(
-        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=True
+    user_id: Mapped[int] = mapped_column(
+        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=False
     )
     employer_id: Mapped[int] = mapped_column(ForeignKey("INC_EMPLOYER.id"))
     started_at: Mapped[date] = mapped_column(Date)
@@ -103,8 +103,8 @@ class PayrollPeriodModel(Base):
     __tablename__ = "INC_PAYROLL"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int | None] = mapped_column(
-        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=True
+    user_id: Mapped[int] = mapped_column(
+        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=False
     )
     employer_id: Mapped[int] = mapped_column(ForeignKey("INC_EMPLOYER.id"))
     period_year: Mapped[int] = mapped_column("accrual_year")
@@ -137,8 +137,8 @@ class PayrollPeriodHealthPlanModel(Base):
 
     __tablename__ = "INC_PAY_PRD_HLTH"
 
-    user_id: Mapped[int | None] = mapped_column(
-        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=True
+    user_id: Mapped[int] = mapped_column(
+        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=False
     )
     period_id: Mapped[int] = mapped_column(
         "payroll_id",
@@ -158,8 +158,8 @@ class PayrollComplementaryInsuranceModel(Base):
 
     __tablename__ = "INC_PAY_PRD_COMP"
 
-    user_id: Mapped[int | None] = mapped_column(
-        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=True
+    user_id: Mapped[int] = mapped_column(
+        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=False
     )
     period_id: Mapped[int] = mapped_column(
         "payroll_id",
@@ -178,8 +178,8 @@ class PayrollItemModel(Base):
     __tablename__ = "INC_PAY_ITEM"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int | None] = mapped_column(
-        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=True
+    user_id: Mapped[int] = mapped_column(
+        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=False
     )
     period_id: Mapped[int] = mapped_column(
         "payroll_id", ForeignKey("INC_PAYROLL.id", ondelete="CASCADE")

@@ -528,6 +528,11 @@ def build_default_previous_period(**overrides: object) -> PayrollPeriodModel:
     return PayrollPeriodModel(**fields)
 
 
+def _payroll_repository(session: object) -> SqlAlchemyPayrollRepository:
+    """Build a payroll repository for user 1 over a fake session."""
+    return SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
+
+
 def build_repository_with_no_previous_periods(
     current_period: PayrollPeriodModel, current_employer: EmployerModel
 ) -> SqlAlchemyPayrollRepository:
@@ -543,7 +548,7 @@ def build_repository_with_no_previous_periods(
             FakeResult(joined_rows=[]),
         ]
     )
-    return SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    return SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
 
 def build_acme_employer() -> EmployerModel:
@@ -773,7 +778,7 @@ async def test_sqlalchemy_payroll_repository_imports_rows() -> None:
             FakeResult(),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     result = await repository.import_rows(
         [
@@ -881,7 +886,7 @@ async def _assert_import_rows_reconciles_net_pay(
             FakeResult(scalar_one=Decimal("900000")),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     result = await repository.import_rows(
         _build_net_pay_reconciliation_rows(declared_codes)
@@ -980,7 +985,7 @@ async def test_sa_payroll_repository_assigns_plan_ids_from_import_rows() -> None
             FakeResult(),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     await repository.import_rows(
         [
@@ -1019,7 +1024,7 @@ async def test_sa_payroll_repository_assigns_plan_ids_from_import_rows() -> None
 async def test_sa_payroll_repository_rejects_inconsistent_period_plan_ids() -> None:
     """Test import rows reject inconsistent plan ids within one period."""
     session = _two_concept_session()
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     with pytest.raises(ValueError, match="Inconsistent pension_plan_id"):
         await repository.import_rows(
@@ -1041,7 +1046,7 @@ async def test_sa_payroll_repository_rejects_inconsistent_period_health_plan_ids
 ):
     """Test import rows reject inconsistent health plans within one period."""
     session = _two_concept_session()
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     with pytest.raises(ValueError, match="Inconsistent health_plan_id"):
         await repository.import_rows(
@@ -1070,7 +1075,7 @@ async def test_sa_payroll_repository_rejects_payment_date_period_mismatch() -> N
         payment_month_offset=0,
     )
     session = _afp_test_import_session([FakeResult(scalar_one=employer)])
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     with pytest.raises(ValueError, match="does not match period"):
         await repository.import_rows(
@@ -1096,7 +1101,7 @@ async def test_sa_payroll_repository_rejects_partial_period_plan_assignment() ->
             ),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     with pytest.raises(
         ValueError,
@@ -1121,7 +1126,7 @@ async def test_sa_payroll_repository_rejects_missing_pension_plan_deduction() ->
             FakeResult(joined_rows=[]),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     with pytest.raises(
         ValueError,
@@ -1149,7 +1154,7 @@ async def test_sa_payroll_repository_rejects_missing_health_plans_deduction() ->
             FakeResult(joined_rows=[]),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     with pytest.raises(
         ValueError,
@@ -1182,7 +1187,7 @@ async def test_sa_payroll_repository_rejects_missing_health_plans_deduction() ->
             FakeResult(),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     await repository.import_rows(
         [build_import_row(pension_plan_id=1, health_plan_id=2)]
@@ -1200,7 +1205,7 @@ async def test_sa_payroll_repository_rejects_missing_health_plans_deduction() ->
 async def test_sqlalchemy_payroll_repository_returns_empty_result_for_no_rows() -> None:
     """Test sqlalchemy payroll repository returns empty result for no rows."""
     session = FakeSession([])
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     result = await repository.import_rows([])
 
@@ -1213,7 +1218,7 @@ async def test_sqlalchemy_payroll_repository_returns_empty_result_for_no_rows() 
 async def test_sqlalchemy_payroll_repository_rejects_unknown_concepts() -> None:
     """Test sqlalchemy payroll repository rejects unknown concepts."""
     session = FakeSession([FakeResult(scalar_rows=[])])
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     with pytest.raises(ValueError, match="Unknown payroll concepts"):
         await repository.import_rows(
@@ -1241,7 +1246,7 @@ async def test_sqlalchemy_payroll_repository_builds_contribution_context() -> No
             health_pair=build_health_pair(),
         )
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     result = await repository.get_contribution_context(
         SimpleNamespace(period_id=5, pension_plan_id=11, health_plan_id=22)
@@ -1270,7 +1275,7 @@ async def test_repository_allows_inactive_health_institution_for_history() -> No
             ),
         )
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     result = await repository.get_contribution_context(
         SimpleNamespace(period_id=5, pension_plan_id=11, health_plan_id=22)
@@ -1291,7 +1296,7 @@ async def test_repository_rejects_context_without_health_snapshots() -> None:
             health_plan_ids=[],
         )
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     with pytest.raises(
         ValueError,
@@ -1314,7 +1319,7 @@ async def test_repository_sums_contracted_uf_for_multiple_period_health_plans() 
     _period, session = _multi_health_session(
         build_health_pair(plan_id=23, contracted_uf=Decimal("0.91"), plan_name="GES")
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     result = await repository.get_contribution_context(
         SimpleNamespace(period_id=5, pension_plan_id=11, health_plan_id=22)
@@ -1339,7 +1344,7 @@ async def test_repository_rejects_contribution_context_health_plan_not_in_period
             health_plan_ids=[23],
         )
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     with pytest.raises(
         ValueError, match="does not match the period health plan snapshots"
@@ -1365,7 +1370,7 @@ async def test_repository_rejects_contribution_context_mixed_health_institutions
             plan_name="Other",
         )
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     with pytest.raises(ValueError, match="must belong to the same health institution"):
         await repository.get_contribution_context(
@@ -1378,7 +1383,9 @@ async def test_sa_payroll_repository_rejects_missing_period_for_contribution_ctx
     None
 ):
     """Test rejection when contribution context has no matching period."""
-    repository = SqlAlchemyPayrollRepository(FakeSession([FakeResult(scalar_one=None)]))  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(
+        FakeSession([FakeResult(scalar_one=None)]), current_user_id=1
+    )  # type: ignore[arg-type]
 
     with pytest.raises(ValueError, match="Payroll period 9 was not found."):
         await repository.get_contribution_context(
@@ -1480,7 +1487,7 @@ async def test_sqlalchemy_payroll_repository_rejects_missing_contribution_inputs
     message: str,
 ) -> None:
     """Test sqlalchemy payroll repository rejects missing contribution inputs."""
-    repository = SqlAlchemyPayrollRepository(FakeSession(results))  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(FakeSession(results), current_user_id=1)  # type: ignore[arg-type]
 
     with pytest.raises(ValueError, match=message):
         await repository.get_contribution_context(
@@ -1495,7 +1502,7 @@ async def test_sqlalchemy_payroll_repository_saves_computed_contributions() -> N
     session = FakeSession(
         [FakeResult(scalar_one=period), _FIVE_CONCEPT_CODES, FakeResult(), FakeResult()]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     result = await repository.save_computed_contributions(
         build_standard_contributions_command()
@@ -1531,7 +1538,7 @@ async def test_sa_payroll_repository_keeps_net_pay_pending_until_tax_exists() ->
             ),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     await repository.save_computed_contributions(build_standard_contributions_command())
 
@@ -1545,7 +1552,9 @@ async def test_sa_payroll_repository_rejects_missing_period_when_saving_contribs
     None
 ):
     """Test rejection when saving contributions for a missing period."""
-    repository = SqlAlchemyPayrollRepository(FakeSession([FakeResult(scalar_one=None)]))  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(
+        FakeSession([FakeResult(scalar_one=None)]), current_user_id=1
+    )  # type: ignore[arg-type]
 
     with pytest.raises(ValueError, match="Payroll period 5 was not found."):
         await repository.save_computed_contributions(
@@ -1570,7 +1579,8 @@ async def test_sa_payroll_repository_rejects_missing_concepts_when_saving() -> N
                 FakeResult(scalar_one=period),
                 FakeResult(scalar_rows=[SimpleNamespace(id=1, code="PENSION_BASE")]),
             ]
-        )
+        ),
+        current_user_id=1,
     )  # type: ignore[arg-type]
 
     with pytest.raises(
@@ -1649,7 +1659,7 @@ async def test_sqlalchemy_payroll_repository_returns_period_detail_and_summary()
             FakeResult(first_row=(summary, employer)),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     result = await repository.get_period_detail(7)
 
@@ -1665,7 +1675,9 @@ async def test_sqlalchemy_payroll_repository_returns_period_detail_and_summary()
 @pytest.mark.asyncio
 async def test_sa_payroll_repository_returns_none_for_missing_period_detail() -> None:
     """Test sqlalchemy payroll repository returns none for missing period detail."""
-    repository = SqlAlchemyPayrollRepository(FakeSession([FakeResult(first_row=None)]))  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(
+        FakeSession([FakeResult(first_row=None)]), current_user_id=1
+    )  # type: ignore[arg-type]
 
     assert await repository.get_period_detail(99) is None
 
@@ -1697,7 +1709,7 @@ async def test_list_period_details_returns_one_entry_per_matching_period_id() ->
             FakeResult(first_row=None),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     results = await repository.list_period_details(ExportPayrollFiltersDTO())
 
@@ -1720,7 +1732,7 @@ async def test_list_period_details_skips_ids_get_period_detail_no_longer_finds()
             FakeResult(first_row=None),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     results = await repository.list_period_details(ExportPayrollFiltersDTO())
 
@@ -1731,7 +1743,7 @@ async def test_list_period_details_skips_ids_get_period_detail_no_longer_finds()
 async def test_list_period_details_with_no_matches_returns_empty_list() -> None:
     """No matching period ids means no fan-out queries at all."""
     session = FakeSession([FakeResult(scalar_rows=[])])
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     results = await repository.list_period_details(
         ExportPayrollFiltersDTO(employer="NOBODY")
@@ -1751,7 +1763,7 @@ async def test_list_period_details_applies_period_year_and_month_filters() -> No
     period_year/period_month WHERE-clause branches themselves.
     """
     session = FakeSession([FakeResult(scalar_rows=[])])
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     results = await repository.list_period_details(
         ExportPayrollFiltersDTO(period_year=2026, period_month=1)
@@ -1796,7 +1808,7 @@ async def test_sqlalchemy_payroll_repository_lists_period_summaries() -> None:
             )
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     result = await repository.list_period_summaries()
 
@@ -1818,7 +1830,7 @@ async def test_sqlalchemy_payroll_repository_lists_period_ranges() -> None:
             FakeResult(scalar_rows=[previous_period]),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     result = await repository.list_period_ranges(today=date(2026, 3, 31))
 
@@ -1873,7 +1885,7 @@ async def test_list_period_ranges_resolves_names_for_other_employers() -> None:
             FakeResult(joined_rows=[(2, "OTHER CO")]),  # other employer names
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     result = await repository.list_period_ranges(
         today=date(2026, 3, 31), previous_months=1, future_months=0
@@ -1894,7 +1906,7 @@ async def test_fetch_employer_names_map_skips_round_trip_for_empty_input() -> No
     defensive guard directly, since no call site can ever reach it live.
     """
     session = FakeSession([])
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     result = await repository._fetch_employer_names_map([])
 
@@ -1938,7 +1950,7 @@ async def test_sqlalchemy_payroll_repository_attaches_lookback_for_full_previous
             FakeResult(joined_rows=[]),  # salary query → empty
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     result = await repository.list_period_ranges(today=date(2026, 3, 31))
 
@@ -1976,7 +1988,7 @@ async def test_list_period_ranges_explicit_previous_months_skips_padding() -> No
             FakeResult(joined_rows=[]),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     result = await repository.list_period_ranges(
         today=date(2026, 3, 31), previous_months=5
@@ -2030,7 +2042,7 @@ async def test_list_period_ranges_zero_months_returns_only_current() -> None:
 async def test_get_period_range_returns_none_when_period_not_found() -> None:
     """An unknown period_id -> None, same absence contract as get_period_detail()."""
     session = FakeSession([FakeResult(first_row=None)])
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     result = await repository.get_period_range(999)
 
@@ -2065,7 +2077,7 @@ async def test_get_period_range_builds_context_for_current_period() -> None:
             ),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     context = await repository.get_period_range(17)
 
@@ -2102,7 +2114,7 @@ async def test_import_rejects_duplicate_target_ids() -> None:
     session = FakeSession(
         [FakeResult(scalar_rows=[SimpleNamespace(code="SALARY_BASE")])]
     )
-    repository = SqlAlchemyPayrollRepository(session)
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)
     rows = [build_import_row(period_id=481), build_import_row(period_id=481)]
 
     with pytest.raises(ValueError, match="period_id values must not be duplicated"):
@@ -2115,7 +2127,7 @@ async def test_import_rejects_inconsistent_target_ids() -> None:
     session = FakeSession(
         [FakeResult(scalar_rows=[SimpleNamespace(code="SALARY_BASE")])]
     )
-    repository = SqlAlchemyPayrollRepository(session)
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)
     rows = [build_import_row(period_id=481), build_import_row(period_id=482)]
 
     with pytest.raises(ValueError, match="same period_id"):
@@ -2135,7 +2147,7 @@ async def test_import_rejects_unknown_target_id(
             FakeResult(scalar_one=None),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)
     monkeypatch.setattr(repository, "_deduce_pension_plan_for_date", _async_one)
     monkeypatch.setattr(repository, "_deduce_health_plan_ids_for_month", _async_many)
     monkeypatch.setattr(repository, "_get_pension_plan", _async_noop)
@@ -2158,7 +2170,7 @@ async def test_import_rejects_target_identity_mismatch(
             FakeResult(scalar_one=period),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)
     monkeypatch.setattr(repository, "_deduce_pension_plan_for_date", _async_one)
     monkeypatch.setattr(repository, "_deduce_health_plan_ids_for_month", _async_many)
     monkeypatch.setattr(repository, "_get_pension_plan", _async_noop)
@@ -2172,7 +2184,7 @@ async def test_delete_periods_removes_owned_data_and_refreshes_summary() -> None
     """Delete a locked batch and execute every owned-child delete."""
     session = FakeSession([FakeResult(scalar_rows=[SimpleNamespace(id=481)])])
 
-    await SqlAlchemyPayrollRepository(session).delete_periods([481])
+    await SqlAlchemyPayrollRepository(session, current_user_id=1).delete_periods([481])
 
     assert len(session.executed) == 6
     assert session.commit_count == 2
@@ -2184,7 +2196,9 @@ async def test_delete_periods_rejects_missing_ids_before_deleting() -> None:
     session = FakeSession([FakeResult(scalar_rows=[])])
 
     with pytest.raises(ValueError, match="do not exist"):
-        await SqlAlchemyPayrollRepository(session).delete_periods([481])
+        await SqlAlchemyPayrollRepository(session, current_user_id=1).delete_periods(
+            [481]
+        )
 
     assert len(session.executed) == 1
     assert session.commit_count == 0
@@ -2230,7 +2244,7 @@ async def test_get_period_range_builds_context_for_previous_period() -> None:
             ),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     context = await repository.get_period_range(16)
 
@@ -2265,7 +2279,7 @@ async def test_get_period_range_handles_no_current_period_anywhere() -> None:
             FakeResult(joined_rows=[]),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     context = await repository.get_period_range(17)
 
@@ -2307,7 +2321,7 @@ async def test_sqlalchemy_payroll_repository_applies_effective_processing_dates(
             FakeResult(scalar_rows=[]),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = _payroll_repository(session)
 
     result = await repository.list_period_ranges(today=date(2026, 4, 30))
 
@@ -2348,7 +2362,7 @@ def _build_current_period_fixture_session() -> tuple[PayrollPeriodModel, "FakeSe
 async def test_sqlalchemy_payroll_repository_infers_current_month_offset() -> None:
     """Test future ranges align to the observed current payment-month offset."""
     current_period, session = _build_current_period_fixture_session()
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = _payroll_repository(session)
 
     result = await repository.list_period_ranges(today=date(2026, 6, 11))
 
@@ -2379,7 +2393,9 @@ async def test_list_period_ranges_degrades_to_none_on_market_data_outage() -> No
         raises=PayrollDependencyError("pf-svc-reference is unreachable.")
     )
     repository = SqlAlchemyPayrollRepository(  # type: ignore[arg-type]
-        session, market_data_repository
+        session,
+        market_data_repository,
+        current_user_id=1,
     )
 
     result = await repository.list_period_ranges(today=date(2026, 6, 11))
@@ -2420,7 +2436,9 @@ async def test_list_period_ranges_converts_non_future_periods_to_foreign_currenc
         }
     )
     repository = SqlAlchemyPayrollRepository(  # type: ignore[arg-type]
-        session, market_data_repository
+        session,
+        market_data_repository,
+        current_user_id=1,
     )
 
     result = await repository.list_period_ranges(today=date(2026, 3, 31))
@@ -2457,7 +2475,7 @@ async def test_list_period_ranges_converts_non_future_periods_to_foreign_currenc
 
 def test_sqlalchemy_payroll_repository_keeps_configured_offset_when_unmatched() -> None:
     """Test month-offset inference falls back to the configured offset."""
-    repository = SqlAlchemyPayrollRepository(None)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(None, current_user_id=1)  # type: ignore[arg-type]
 
     resolved_offset = repository._resolve_effective_month_offset(
         period_year=2026,
@@ -2487,7 +2505,7 @@ async def test_sqlalchemy_payroll_repository_lists_period_ranges_without_current
             FakeResult(scalar_rows=[]),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = _payroll_repository(session)
 
     result = await repository.list_period_ranges(today=date(2026, 1, 15))
 
@@ -2542,7 +2560,7 @@ async def test_sqlalchemy_payroll_repository_marks_scheduled_future_increases() 
             FakeResult(scalar_rows=[]),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = _payroll_repository(session)
 
     result = await repository.list_period_ranges(today=date(2026, 3, 31))
 
@@ -2568,7 +2586,7 @@ async def test_sa_payroll_repository_builds_income_tax_context() -> None:
             FakeResult(scalar_one=Decimal("176000")),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     context = await repository.get_income_tax_context(SimpleNamespace(period_id=5))
 
@@ -2587,7 +2605,7 @@ async def test_income_tax_ctx_excludes_health_additional() -> None:
             FakeResult(scalar_one=Decimal("143101")),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     context = await repository.get_income_tax_context(SimpleNamespace(period_id=5))
 
@@ -2600,7 +2618,9 @@ async def test_sa_payroll_repository_rejects_missing_period_for_income_tax_ctx()
     None
 ):
     """Test rejection when income-tax context has no matching period."""
-    repository = SqlAlchemyPayrollRepository(FakeSession([FakeResult(scalar_one=None)]))  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(
+        FakeSession([FakeResult(scalar_one=None)]), current_user_id=1
+    )  # type: ignore[arg-type]
 
     with pytest.raises(ValueError, match="Payroll period 5 was not found."):
         await repository.get_income_tax_context(SimpleNamespace(period_id=5))
@@ -2641,7 +2661,7 @@ async def test_sa_payroll_repository_builds_unemployment_context() -> None:
             FakeResult(scalar_one=Decimal("1000000")),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     context = await repository.get_unemployment_context(SimpleNamespace(period_id=5))
 
@@ -2663,7 +2683,7 @@ async def test_sqlalchemy_payroll_repository_saves_computed_income_tax() -> None
             FakeResult(),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     result = await repository.save_computed_income_tax(
         SimpleNamespace(
@@ -2691,7 +2711,7 @@ async def test_sa_payroll_repository_saves_computed_unemployment() -> None:
             FakeResult(),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     result = await repository.save_computed_unemployment(
         SimpleNamespace(
@@ -2710,7 +2730,8 @@ async def test_sa_payroll_repository_rejects_missing_unemployment_concept() -> N
     """Test rejection when unemployment concept is missing."""
     period = build_period()
     repository = SqlAlchemyPayrollRepository(
-        FakeSession([FakeResult(scalar_one=period), FakeResult(scalar_one=None)])
+        FakeSession([FakeResult(scalar_one=period), FakeResult(scalar_one=None)]),
+        current_user_id=1,
     )  # type: ignore[arg-type]
 
     with pytest.raises(
@@ -2751,7 +2772,7 @@ async def test_sqlalchemy_payroll_repository_reconciles_net_pay_after_tax(
             FakeResult(scalar_one=summary_net_pay),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     await repository.save_computed_income_tax(
         SimpleNamespace(
@@ -2768,7 +2789,9 @@ async def test_sqlalchemy_payroll_repository_reconciles_net_pay_after_tax(
 @pytest.mark.asyncio
 async def test_sa_payroll_repository_rejects_missing_period_when_saving_tax() -> None:
     """Test rejection when saving income tax for a missing period."""
-    repository = SqlAlchemyPayrollRepository(FakeSession([FakeResult(scalar_one=None)]))  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(
+        FakeSession([FakeResult(scalar_one=None)]), current_user_id=1
+    )  # type: ignore[arg-type]
 
     with pytest.raises(ValueError, match="Payroll period 5 was not found."):
         await repository.save_computed_income_tax(
@@ -2783,7 +2806,8 @@ async def test_sqlalchemy_payroll_repository_rejects_missing_income_tax_concept(
     """Test sqlalchemy payroll repository rejects missing income tax concept."""
     period = build_period()
     repository = SqlAlchemyPayrollRepository(
-        FakeSession([FakeResult(scalar_one=period), FakeResult(scalar_one=None)])
+        FakeSession([FakeResult(scalar_one=period), FakeResult(scalar_one=None)]),
+        current_user_id=1,
     )  # type: ignore[arg-type]
 
     with pytest.raises(
@@ -2801,7 +2825,10 @@ async def test_api_dependencies_build_payroll_repository_and_use_case(
     """Test api dependencies build payroll repository and use case."""
     fake_session = await assert_get_session_lifecycle(monkeypatch, dependencies)
 
-    repository = dependencies.get_payroll_repository(fake_session)  # type: ignore[arg-type]
+    repository = dependencies.get_payroll_repository(
+        user_id=7,
+        session=fake_session,  # type: ignore[arg-type]
+    )
     use_case = dependencies.get_import_payroll_use_case(repository)
     queries = dependencies.get_payroll_queries(repository)
 
@@ -3550,7 +3577,9 @@ async def test_sqlalchemy_payroll_repository_lists_period_ranges_projects_all_fu
         latest_economic_index={"IPC_CL": (date(2026, 2, 1), Decimal("110.00"))},
     )
     repository = SqlAlchemyPayrollRepository(  # type: ignore[arg-type]
-        session, market_data_repository
+        session,
+        market_data_repository,
+        current_user_id=1,
     )
 
     result = await repository.list_period_ranges(today=date(2026, 3, 31))
@@ -3648,7 +3677,8 @@ async def test_effective_contract_returns_matching_contract() -> None:
         position=None,
     )
     repository = SqlAlchemyPayrollRepository(
-        FakeSession([FakeResult(scalar_rows=[contract])])
+        FakeSession([FakeResult(scalar_rows=[contract])]),
+        current_user_id=1,
     )  # type: ignore[arg-type]
 
     result = await repository.get_effective_employment_contract(7, date(2026, 6, 30))
@@ -3661,7 +3691,9 @@ async def test_effective_contract_returns_matching_contract() -> None:
 @pytest.mark.asyncio
 async def test_effective_contract_requires_a_matching_contract() -> None:
     """Raise a domain error when no contract covers the payment date."""
-    repository = SqlAlchemyPayrollRepository(FakeSession([FakeResult(scalar_rows=[])]))  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(
+        FakeSession([FakeResult(scalar_rows=[])]), current_user_id=1
+    )  # type: ignore[arg-type]
 
     with pytest.raises(
         PayrollConflictError,
@@ -3685,7 +3717,8 @@ async def test_unemployment_context_rejects_missing_contract() -> None:
                 FakeResult(scalar_one=SimpleNamespace()),
                 FakeResult(scalar_rows=[]),
             ]
-        )
+        ),
+        current_user_id=1,
     )  # type: ignore[arg-type]
 
     with pytest.raises(PayrollConflictError, match="No employment contract"):
@@ -3702,7 +3735,7 @@ async def test_contribution_context_requires_effective_contract() -> None:
         health_pair=build_health_pair(),
     )
     results[-1] = FakeResult(scalar_rows=[])
-    repository = SqlAlchemyPayrollRepository(FakeSession(results))  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(FakeSession(results), current_user_id=1)  # type: ignore[arg-type]
 
     with pytest.raises(PayrollConflictError, match="No employment contract"):
         await repository.get_contribution_context(

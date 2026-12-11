@@ -22,7 +22,7 @@ A 6-job pipeline (jobs 3-6 only run on push to `main`, not on pull requests):
 | 1 | **Test & lint** | ruff (lint + format check), vulture (dead code), mypy, jscpd (duplicate code), `make test-cov` (pytest, 100% coverage), Trivy filesystem scan |
 | 2 | **Build & security scan** | Builds the Docker image, runs Trivy container scan (SARIF uploaded to GitHub Security), packages the release image as an artifact (push to `main` only) |
 | 3 | **Deploy to Cloud Run** | Runs automatically after a successful merge to `main`; verifies secrets, pushes the image, and deploys it |
-| 4 | **Verify deployed service health** | Curls the real, public `/health` endpoint and validates: `status == "ok"`, `service` matches this repo, and `uptime_seconds` is low |
+| 4 | **Verify deployed service health** | Calls the real `/health` endpoint of the private Cloud Run service with an identity token and validates: `status == "ok"`, `service` matches this repo, and `uptime_seconds` is low |
 | 5 | **Notify — Failure** | Emails on failure of Test & Lint / Build & Scan / Deploy / Smoke Test (push to `main` only) |
 | 6 | **Notify — Success** | Emails only after Deploy **and** Smoke Test both succeed (push to `main` only) |
 

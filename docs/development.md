@@ -84,6 +84,13 @@ and documentation before anything leaves the workstation.
 
 - `tests/unit/` — no DB, no network; fast, isolated
 - `tests/integration/` — live PostgreSQL via testcontainers
+  - `tests/integration/ownership/` runs the app against a disposable `postgres:16`
+    loaded from `pf-db`'s `db/01_schema.sql` and `db/02_seed_base.sql` (never from the ORM).
+    `PF_DB_PATH` selects the pf-db checkout (default: the sibling `../pf-db`; CI checks it
+    out as `_pf-db`). Set `PF_SVC_INCOME_DATABASE_URL` to use an existing disposable
+    database instead. Without Docker these tests are skipped locally but fail when `CI` is
+    set. Use `tests/helpers/http_client.py::trusted_client(app, user_id)` to call owned
+    endpoints with the gateway's `X-PF-User-ID`/`X-PF-User-Status` headers.
 - `tests/helpers/` — shared fixtures (`reference_data.py`, `interface_stubs.py`, `db_fakes.py`)
 - `tests/conftest.py` — pytest fixtures and configuration
 

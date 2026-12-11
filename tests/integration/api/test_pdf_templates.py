@@ -2,8 +2,10 @@
 
 from dataclasses import replace
 
+
 from fastapi.testclient import TestClient
 
+from helpers.http_client import trusted_client
 from payroll.application.dto import ConceptRef, PdfTemplateDTO, PdfTemplateFieldDTO
 from payroll.application.errors import PayrollValidationError
 from payroll.interfaces.api.dependencies import get_template_repository
@@ -102,7 +104,7 @@ class FakeTemplateRepository:
 
 
 def _client() -> TestClient:
-    return TestClient(app, headers={"X-API-Key": "test-key"})
+    return trusted_client(app)
 
 
 def _get_template(repository: "FakeTemplateRepository", template_id: str):
