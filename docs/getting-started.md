@@ -48,8 +48,9 @@ make env-write
 
 This creates `.env` from `.env.example`. The local service does not require a client API key (the legacy API key was retired).
 In production, `pf-svc-gateway-proxy` validates the user JWT and forwards the trusted
-`X-PF-User-ID`/`X-PF-User-Status` headers; production sets `AUTH_MODE=USER_ONLY`
-(the code default is `LEGACY_ONLY`). See
+`X-PF-User-ID`/`X-PF-User-Status` headers, and the service rejects any request
+without them (except `/health` and the API docs), so local calls must send both
+headers. See
 [Authentication and ownership](api.md#authentication-and-ownership).
 
 `.env` also ships with generic (non-functional) placeholder values for

@@ -176,11 +176,9 @@ Configure the following secrets in the repository (Settings → Secrets and vari
 - Traffic reaches the service only through API Gateway and `pf-svc-gateway-proxy`, which
   forwards trusted `X-PF-User-ID`/`X-PF-User-Status` headers. See
   [Authentication and ownership](api.md#authentication-and-ownership).
-- `AUTH_MODE` is read at runtime; the code default is `LEGACY_ONLY` and production is
-  intended to run `USER_ONLY`. `deploy.yml` does **not** currently set `AUTH_MODE`, so a
-  redeploy relies on the value already configured on the Cloud Run service
-  (`--set-env-vars` in the reusable workflow replaces the full variable set, so verify it
-  after deployment).
+- The service fails closed in code: every path except `/health` and the OpenAPI
+  documentation endpoints requires both trusted headers (`401`/`403` otherwise). No
+  environment variable controls this, so no deployment setting is needed or read.
 - Cloud Run native startup and liveness probes call the public `/health` route; probes
   bypass IAM and the route needs no user context.
 

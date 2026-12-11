@@ -32,48 +32,47 @@ directly, because the service itself does not authenticate their origin.
 | Header | Meaning |
 | --- | --- |
 | `X-PF-User-ID` | Positive integer `USR_USER.id` of the authenticated user. |
-| `X-PF-User-Status` | Account status; only `ACTIVE` is accepted by the enforcement function. |
+| `X-PF-User-Status` | Account status; only the exact value `ACTIVE` is accepted. |
 
-Behavior as implemented:
+Behavior as implemented (`payroll.interfaces.api.user_context`):
 
-- `AUTH_MODE` (environment variable, case-insensitive) selects the enforcement mode.
-  The code default is `LEGACY_ONLY`; the intended production value is `USER_ONLY`.
-  Any value other than `LEGACY_ONLY` enables enforcement in
-  `payroll.interfaces.api.user_context.enforce_user_context`.
-- The (not yet installed) enforcement middleware rejects, before routing, every path
-  except `/health` and `/health/`: a missing, non-numeric, or non-positive
-  `X-PF-User-ID` returns `401`
-  `{"detail": "User context required.", "code": "USER_CONTEXT_REQUIRED"}`; an
-  `X-PF-User-Status` other than `ACTIVE` returns `403`
-  `{"detail": "User is not active.", "code": "USER_DISABLED"}`.
+- The service fails closed in code. There is no mode, environment variable, or default
+  that relaxes it (a legacy `AUTH_MODE` setting, if present in an environment, is
+  ignored and still yields `401`).
+- A middleware runs for every request except the public paths and requires both
+  headers. Public paths are exactly `GET /health` and the application's own
+  documentation endpoints: `/docs`, `/redoc`, `/docs/oauth2-redirect`, and
+  `/openapi.json`. Everything else requires context, including
+  `GET /payroll/spreadsheet/template`, `/health/`, and unknown paths (`401`, not `404`).
+- Rejection matrix (evaluated before routing):
+
+  | Condition | Response |
+  | --- | --- |
+  | `X-PF-User-ID` missing, repeated, or not strictly valid | `401` `{"detail": "User context required.", "code": "USER_CONTEXT_REQUIRED"}` |
+  | `X-PF-User-Status` missing or repeated | `401` `USER_CONTEXT_REQUIRED` (same body) |
+  | `X-PF-User-Status` present once but not exactly `ACTIVE` (for example `DISABLED`, `PENDING`, `active`) | `403` `{"detail": "User is not active.", "code": "USER_DISABLED"}` |
+
+- `X-PF-User-ID` is parsed strictly: exactly one value, matching `^[1-9][0-9]{0,18}$`
+  (ASCII digits only, no sign, padding, or leading zeros) and not larger than
+  `2**63 - 1`. On success the middleware stores the integer in `request.state.user_id`.
+- The middleware sits inside request correlation: a malformed `X-Request-ID` still
+  returns `400` first, and the `401`/`403` responses echo the effective
+  `X-Request-ID`. Rejections log a `user_context_rejected` event carrying only a
+  reason code (never header values).
 - Ownership (enforced in the data layer): every endpoint that reads or writes a
   user-owned table (payroll periods and items, employers, contracts, PDF templates,
   pension/health/complementary-insurance plans and their per-period snapshots) resolves
-  the caller through one FastAPI dependency, `get_current_user_id`. It reads
-  `X-PF-User-ID` strictly: exactly one value, matching `^[1-9][0-9]{0,18}$` (ASCII
-  digits only, no sign, padding, or leading zeros) and not larger than `2**63 - 1`.
-  A missing, repeated, or malformed value returns `401`
-  `{"detail": "User context required.", "code": "USER_CONTEXT_REQUIRED"}` through the
-  application's error handling, so `X-Request-ID` is still echoed. Every repository is
-  built with that user id (never `None`): all reads, locks, updates, and deletes are
-  filtered by it and every insert sets `USER_ID`. A resource owned by another user
-  behaves exactly like a missing one: `404` (never `403`) with the same error shape, so
-  existence is not revealed. Only the global catalogs (`INC_PAY_CONCEPT`, institutions,
-  contribution caps, and similar) are shared. Income tables carry `USER_ID`
-  (`NOT NULL`, FK `ON DELETE RESTRICT`, pf-db migration 0028).
-- `GET /health`, `/docs`, `/redoc`, `/openapi.json`, and
-  `GET /payroll/spreadsheet/template` touch no owned table and need no user context.
-  `GET /health` is public (liveness only); Cloud Run native startup and liveness probes
-  call it.
-
-> **Known gap (code, not documentation):** the fail-closed middleware
-> `enforce_user_context` is defined and unit-tested but is **not installed** in
-> `payroll.interfaces.api.main`, so `AUTH_MODE` currently has no runtime effect and
-> `X-PF-User-Status` is **not** checked: the `403 USER_DISABLED` response above is not
-> emitted by the running application, and the `401` for requests without a user id comes
-> from the `get_current_user_id` dependency of owned endpoints rather than from a
-> global middleware. Until the middleware is installed, user status is enforced only
-> by the gateway proxy. This section must be updated when that wiring lands.
+  the caller through one FastAPI dependency, `get_current_user_id`, which reads the
+  validated `request.state.user_id` and raises a programming error if the middleware is
+  absent. Every repository is built with that user id (never `None`): all reads, locks,
+  updates, and deletes are filtered by it and every insert sets `USER_ID`. A resource
+  owned by another user behaves exactly like a missing one: `404` (never `403`) with
+  the same error shape, so existence is not revealed. Only the global catalogs
+  (`INC_PAY_CONCEPT`, institutions, contribution caps, and similar) are shared. Income
+  tables carry `USER_ID` (`NOT NULL`, FK `ON DELETE RESTRICT`, pf-db migration 0028).
+- `GET /health` is public (liveness only); Cloud Run native startup and liveness probes
+  call it. The OpenAPI schema lists `401` and `403` on every protected operation but
+  does not expose the trusted headers as client parameters.
 
 ## HTTP API
 
