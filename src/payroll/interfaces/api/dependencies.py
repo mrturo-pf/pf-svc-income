@@ -49,7 +49,6 @@ from payroll.interfaces.repositories import (
 )
 from payroll.infrastructure.pdf_import.extractor import TemplatePdfPayrollExtractor
 from payroll.config import settings
-from payroll.interfaces.api.user_context import read_user_id
 from payroll.interfaces.session import (
     SessionLocal,
     TransactionalSessionScope,
@@ -59,16 +58,20 @@ from payroll.interfaces.session import (
 
 
 def get_current_user_id(request: Request) -> int:
-    """Return the authenticated user id forwarded by the trusted gateway proxy.
+    """Return the authenticated user id validated by the user-context middleware.
 
     The single seam that feeds every owned-table repository factory: it never
-    yields None, so no repository can be built without a user. A missing,
-    repeated, or non-canonical ``X-PF-User-ID`` raises UserContextRequiredError
-    (401 ``USER_CONTEXT_REQUIRED``). The fail-closed middleware that will
-    replace the header read with ``request.state`` only has to change this
-    function.
+    yields None, so no repository can be built without a user. The middleware
+    installed in ``main`` validates ``X-PF-User-ID``/``X-PF-User-Status`` and sets
+    ``request.state.user_id``; its absence is a wiring bug, not a client error.
     """
-    return read_user_id(request)
+    user_id = getattr(request.state, "user_id", None)
+    if not isinstance(user_id, int):
+        raise RuntimeError(
+            "request.state.user_id is not set: the user context middleware "
+            "is not installed"
+        )
+    return user_id
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:

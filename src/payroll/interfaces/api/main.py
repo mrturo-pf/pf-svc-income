@@ -20,8 +20,8 @@ from payroll.interfaces.api.routes.payroll_export import (
 from payroll.interfaces.api.routes.pdf_templates import router as pdf_templates_router
 from payroll.interfaces.api.routes.reference_data import router as reference_data_router
 from payroll.interfaces.api.user_context import (
-    USER_CONTEXT_REQUIRED_BODY,
-    UserContextRequiredError,
+    install_user_context_middleware,
+    install_user_context_openapi,
 )
 from payroll.interfaces.api.request_correlation import (
     install_request_correlation_middleware,
@@ -36,8 +36,12 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Payroll API", lifespan=lifespan)
+# Registered first so request correlation (registered last, hence outermost) wraps
+# the 401/403 responses and validates X-Request-ID before authentication.
+install_user_context_middleware(app)
 install_request_correlation_middleware(app)
 install_request_correlation_openapi(app)
+install_user_context_openapi(app)
 app.include_router(health_router)
 # payroll_export_router's and pdf_templates_router's static "/payroll/spreadsheet",
 # "/payroll/spreadsheet/template", and "/payroll/templates" paths must be registered
@@ -89,14 +93,6 @@ async def unexpected_error_handler(request: Request, exc: Exception) -> JSONResp
             "path": request.url.path,
         },
     )
-
-
-@app.exception_handler(UserContextRequiredError)
-async def user_context_required_handler(
-    _request: Request, _exc: UserContextRequiredError
-) -> JSONResponse:
-    """Answer 401 when the trusted user context is missing or malformed."""
-    return JSONResponse(status_code=401, content=USER_CONTEXT_REQUIRED_BODY)
 
 
 @app.exception_handler(PayrollError)

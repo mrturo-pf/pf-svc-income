@@ -1,15 +1,22 @@
-"""Trusted user-context enforcement for the staged income migration."""
+"""Fail-closed trusted user-context enforcement.
 
-import os
+pf-svc-gateway-proxy is the only legitimate caller: it validates the user's JWT,
+introspects the account status, strips any client-supplied copies, and forwards
+``X-PF-User-ID`` and ``X-PF-User-Status``. There is no runtime switch: every
+request outside the public paths must carry a valid active context.
+"""
+
 import re
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
+from typing import Any
 
-from fastapi import Request
+import structlog
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
-
-_PUBLIC_PATHS = {"/health", "/health/"}
 _USER_ID_HEADER = "X-PF-User-ID"
+_USER_STATUS_HEADER = "X-PF-User-Status"
+_ACTIVE_STATUS = "ACTIVE"
 _MAX_USER_ID = 2**63 - 1
 # Canonical positive decimal digits only: no sign, padding, or non-ASCII digits.
 _USER_ID_PATTERN = re.compile(r"[1-9][0-9]{0,18}")
@@ -17,10 +24,13 @@ USER_CONTEXT_REQUIRED_BODY = {
     "detail": "User context required.",
     "code": "USER_CONTEXT_REQUIRED",
 }
+USER_DISABLED_BODY = {"detail": "User is not active.", "code": "USER_DISABLED"}
+_HEALTH_PATH = "/health"
+logger = structlog.get_logger(__name__)
 
 
 class UserContextRequiredError(Exception):
-    """Raised when the trusted proxy user context is missing or malformed."""
+    """Raised when the trusted proxy user id is missing or malformed."""
 
 
 def parse_user_id_header(values: Sequence[str]) -> int:
@@ -37,32 +47,93 @@ def parse_user_id_header(values: Sequence[str]) -> int:
     return user_id
 
 
-def read_user_id(request: Request) -> int:
-    """Read the authenticated user id from the request's trusted header."""
-    return parse_user_id_header(request.headers.getlist(_USER_ID_HEADER.lower()))
+def public_paths(app: FastAPI) -> frozenset[str]:
+    """Return the only paths served without user context."""
+    candidates = (
+        _HEALTH_PATH,
+        app.docs_url,
+        app.redoc_url,
+        app.swagger_ui_oauth2_redirect_url,
+        app.openapi_url,
+    )
+    return frozenset(path for path in candidates if path)
 
 
-def _auth_mode() -> str:
-    """Return the configured staged authentication mode."""
-    return os.getenv("AUTH_MODE", "LEGACY_ONLY").upper()
+def _reject(reason: str, status_code: int, body: dict[str, str]) -> JSONResponse:
+    """Log only the reason code and build the rejection response."""
+    logger.warning("user_context_rejected", reason_code=reason)
+    return JSONResponse(status_code=status_code, content=body)
 
 
-async def enforce_user_context(request: Request, call_next):
-    """Require active proxy context in JWT ownership modes.
+def install_user_context_middleware(app: FastAPI) -> None:
+    """Install the fail-closed user-context middleware.
 
-    The gateway proxy is the only trusted producer of these headers. This middleware
-    enforces presence/status only (and is not installed yet); ownership predicates
-    live in the repositories, fed by the ``get_current_user_id`` dependency.
+    Register it BEFORE the request-correlation middleware: Starlette runs the last
+    registered HTTP middleware outermost, so correlation wraps these 401/403
+    responses and a malformed ``X-Request-ID`` still returns 400 first.
     """
-    if request.url.path in _PUBLIC_PATHS or _auth_mode() == "LEGACY_ONLY":
+
+    @app.middleware("http")
+    async def user_context_middleware(
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
+        """Require one valid user id and an ACTIVE status on non-public paths."""
+        if request.url.path in public_paths(app):
+            return await call_next(request)
+        try:
+            user_id = parse_user_id_header(
+                request.headers.getlist(_USER_ID_HEADER.lower())
+            )
+        except UserContextRequiredError:
+            return _reject("user_id_invalid", 401, USER_CONTEXT_REQUIRED_BODY)
+        statuses = request.headers.getlist(_USER_STATUS_HEADER.lower())
+        if len(statuses) != 1:
+            return _reject("user_status_invalid", 401, USER_CONTEXT_REQUIRED_BODY)
+        if statuses[0] != _ACTIVE_STATUS:
+            return _reject("user_not_active", 403, USER_DISABLED_BODY)
+        request.state.user_id = user_id
         return await call_next(request)
-    try:
-        read_user_id(request)
-    except UserContextRequiredError:
-        return JSONResponse(status_code=401, content=USER_CONTEXT_REQUIRED_BODY)
-    if request.headers.get("X-PF-User-Status") != "ACTIVE":
-        return JSONResponse(
-            status_code=403,
-            content={"detail": "User is not active.", "code": "USER_DISABLED"},
-        )
-    return await call_next(request)
+
+
+def install_user_context_openapi(app: FastAPI) -> None:
+    """Document 401/403 on protected operations (never the trusted headers)."""
+    base_openapi = app.openapi
+    public = public_paths(app)
+
+    def custom_openapi() -> dict[str, Any]:
+        schema = base_openapi()
+        for path, path_item in schema.get("paths", {}).items():
+            if path in public:
+                continue
+            for operation in path_item.values():
+                responses = operation.setdefault("responses", {})
+                responses.setdefault(
+                    "401",
+                    _error_response("User context required.", "USER_CONTEXT_REQUIRED"),
+                )
+                responses.setdefault(
+                    "403", _error_response("User is not active.", "USER_DISABLED")
+                )
+        app.openapi_schema = schema
+        return schema
+
+    app.openapi = custom_openapi  # type: ignore[method-assign]
+
+
+def _error_response(description: str, code: str) -> dict[str, Any]:
+    """Build one OpenAPI error response entry."""
+    return {
+        "description": description,
+        "content": {
+            "application/json": {
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "detail": {"type": "string"},
+                        "code": {"type": "string", "enum": [code]},
+                    },
+                }
+            }
+        },
+    }
