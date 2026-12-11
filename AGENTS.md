@@ -27,9 +27,9 @@ shared/          # Cross-cutting utilities (dates, constants)
 
 ## Financial precision
 
-- Always use `Decimal`, never `float` for monetary/rate values
-- PostgreSQL columns use `NUMERIC`, never `FLOAT`
-- Quantization helpers: `quantize_clp()` and `quantize_utm()` in `domain/quantizers.py`
+Follow the root [financial-precision rule](https://github.com/mrturo-pf/pf-base/blob/main/AGENTS.md#shared-rules) (`Decimal` in Python, `NUMERIC` in
+PostgreSQL). Quantization helpers: `quantize_clp()` and `quantize_utm()` in
+`domain/quantizers.py`.
 
 ## Repository contribution workflow
 
@@ -40,9 +40,12 @@ but all review conversations must be resolved before merge. Run the documented
 quality checks before merging; a merge to `main` is the release input for the
 Cloud Run deployment workflow.
 
+## Language policy
 
-- All code, identifiers, comments, docstrings, and files: English
-- Exception: preserve official Chilean regulatory terms/source literals/seed values in original language only when translation alters meaning
+Follow the root [language rule](https://github.com/mrturo-pf/pf-base/blob/main/AGENTS.md#shared-rules): English for code, identifiers, comments,
+and documentation (official Chilean regulatory terms, source
+literals, and seed values may stay in Spanish when translation would change their
+meaning).
 
 ## Code style
 
@@ -74,20 +77,16 @@ Keep unit tests isolated with typed hand-written stubs and use integration tests
 
 ## Gateway entry-point contract
 
-Production traffic must reach `pf-svc-income` through the GCP API Gateway facade and
-`pf-svc-gateway-proxy`. Direct Cloud Run invocation is reserved for the gateway/proxy,
-controlled rollback, or explicitly authorized operator diagnostics. The current direct
+Follow the root [gateway entry-point rule](https://github.com/mrturo-pf/pf-base/blob/main/AGENTS.md#shared-rules). The current direct
 income-to-reference client path is transitional; new integration code must use the
-Gateway facade and the migration must remove the direct path before final enforcement.
+gateway facade, and the migration must remove the direct path before final
+enforcement.
 
 ## Backend request correlation contract
 
-Every HTTP request must pass through the request-correlation middleware before
-authentication. Use `X-Request-ID` with canonical UUIDv4 semantics: generate it when
-absent, normalize valid uppercase input, reject malformed/oversized/duplicate values
-with `400`, return the effective ID in the response, bind it as `request_id` in
-structlog, and preserve it across downstream calls and retries. New routes and new
-backend services must use this contract; do not create a parallel correlation header.
+Follow the root [`X-Request-ID` contract](https://github.com/mrturo-pf/pf-base/blob/main/AGENTS.md#shared-rules). In this service, every HTTP request
+passes through the request-correlation middleware before authentication, and the
+effective ID is bound as `request_id` in structlog.
 
 ## Documentation and Postman collection must track reality
 
@@ -154,24 +153,15 @@ Quick reference:
 
 ## Database runtime identity
 
-`pf-svc-income` must connect to shared PostgreSQL with a service-dedicated runtime
-user/role provisioned by `pf-db`. Its grants must be least-privilege and limited
-to the approved payroll-domain objects and required sequences; it must not use a
-shared service user, database-owner credential, migration role, backup role, or
-operator identity. Changes to the role/grant matrix are coordinated with
-`pf-db` and must be validated against the service's real database paths before
-release.
+Follow the root [dedicated database identity rule](https://github.com/mrturo-pf/pf-base/blob/main/AGENTS.md#dedicated-database-identities). `pf-svc-income` uses its
+own runtime role provisioned by `pf-db`, limited to the approved payroll-domain
+objects and required sequences.
 
 ## Versioning and operations
 
-- SemVer; Conventional Commits (English)
-- Never autonomously commit, push branches, create issues, or open PRs — requires explicit user command
-- **Post-push monitoring:** before pushing, inspect the target workflow and cancel older superseded runs for the same repository, branch, and workflow. Cancel only active runs (`queued`, `pending`, `in_progress`, or `waiting`) using the actual status field; never cancel completed runs or runs from another branch/workflow. Verify each cancellation before pushing, then monitor the new run by exact SHA/run ID with `gh run watch`.
-- **Network resilience:** if `gh`/GitHub is unreachable while monitoring (VPN/proxy
-  hiccups happen), retry a couple of times with a short wait, then stop — never loop
-  indefinitely, and never assume a push/cancel/approval-check succeeded just because
-  an earlier command in the same sequence did. Report the blocker to the user
-  explicitly and wait for them to fix connectivity or ask for a retry.
+Follow the root [shared rules](https://github.com/mrturo-pf/pf-base/blob/main/AGENTS.md#shared-rules) (SemVer, English Conventional Commits, no
+autonomous commit/push/PR/issue) and [GitHub and network operations](https://github.com/mrturo-pf/pf-base/blob/main/AGENTS.md#github-and-network-operations)
+(post-push monitoring and network resilience).
 
 ## Database
 
