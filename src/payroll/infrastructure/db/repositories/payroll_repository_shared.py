@@ -33,6 +33,7 @@ from payroll.infrastructure.db.models.payroll import (
     PayrollPeriodModel,
 )
 from payroll.infrastructure.db.models.reference_data import ContributionCapType
+from payroll.infrastructure.db.repositories.ownership import require_user_id
 from payroll.shared.constants import (
     FOREIGN_CURRENCY_CODES,
     RECONCILIATION_TOLERANCE_CLP,
@@ -201,6 +202,7 @@ async def predict_next_period_net_pay(
             PayrollItemModel.concept_id == PayrollConceptModel.id,
         )
         .where(PayrollItemModel.period_id == current_period.id)
+        .where(PayrollItemModel.user_id == current_period.user_id)
     )
     items = items_result.all()
 
@@ -672,9 +674,14 @@ class SqlAlchemyPayrollRepositoryBase:
         self,
         session: AsyncSession,
         market_data_repository: MarketDataRepository | None = None,
-        current_user_id: int | None = None,
+        *,
+        current_user_id: int,
     ) -> None:
-        """Initialize the instance.
+        """Initialize the instance for one authenticated user.
+
+        `current_user_id` is mandatory and keyword-only: every query on a
+        user-owned table is scoped to it and every insert sets it, so a
+        repository without an owner must not exist (ValueError otherwise).
 
         `market_data_repository` is optional and defaults to `None` so every
         existing caller/test constructing a repository with just `session`
@@ -690,13 +697,11 @@ class SqlAlchemyPayrollRepositoryBase:
         """
         self._session = session
         self._market_data_repository = market_data_repository
-        self._current_user_id = current_user_id
+        self._current_user_id = require_user_id(current_user_id)
 
     def _owned(self, statement, model):
-        """Apply current-user ownership when context is available."""
-        if self._current_user_id is not None:  # pragma: no cover
-            return statement.where(model.user_id == self._current_user_id)
-        return statement
+        """Restrict a statement to rows owned by the current user."""
+        return statement.where(model.user_id == self._current_user_id)
 
     async def _refresh_summary_view(self) -> None:
         """Handle refresh summary view."""
@@ -723,13 +728,16 @@ class SqlAlchemyPayrollRepositoryBase:
             return
 
         concept_result = await self._session.execute(
-            select(PayrollConceptModel.code)
-            .join(
+            self._owned(
+                select(PayrollConceptModel.code)
+                .join(
+                    PayrollItemModel,
+                    PayrollItemModel.concept_id == PayrollConceptModel.id,
+                )
+                .where(PayrollItemModel.period_id == period.id)
+                .where(PayrollConceptModel.code.in_(REVIEW_REQUIRED_CONCEPT_CODES)),
                 PayrollItemModel,
-                PayrollItemModel.concept_id == PayrollConceptModel.id,
             )
-            .where(PayrollItemModel.period_id == period.id)
-            .where(PayrollConceptModel.code.in_(REVIEW_REQUIRED_CONCEPT_CODES))
         )
         available_codes = set(concept_result.scalars().all())
         if available_codes != REVIEW_REQUIRED_CONCEPT_CODES:
@@ -784,13 +792,10 @@ class SqlAlchemyPayrollRepositoryBase:
 
     async def _get_period(self, period_id: int) -> PayrollPeriodModel:
         """Handle get period."""
-        period_statement = select(PayrollPeriodModel).where(
-            PayrollPeriodModel.id == period_id
+        period_statement = self._owned(
+            select(PayrollPeriodModel).where(PayrollPeriodModel.id == period_id),
+            PayrollPeriodModel,
         )
-        if self._current_user_id is not None:  # pragma: no cover
-            period_statement = period_statement.where(
-                PayrollPeriodModel.user_id == self._current_user_id
-            )
         period_result = await self._session.execute(period_statement)
         period = period_result.scalar_one_or_none()
         if period is None:
@@ -806,12 +811,15 @@ class SqlAlchemyPayrollRepositoryBase:
     ) -> tuple[PensionPlanModel, PensionInstitutionModel]:
         """Handle get pension plan."""
         pension_result = await self._session.execute(
-            select(PensionPlanModel, PensionInstitutionModel)
-            .join(
-                PensionInstitutionModel,
-                PensionPlanModel.institution_id == PensionInstitutionModel.id,
+            self._owned(
+                select(PensionPlanModel, PensionInstitutionModel)
+                .join(
+                    PensionInstitutionModel,
+                    PensionPlanModel.institution_id == PensionInstitutionModel.id,
+                )
+                .where(PensionPlanModel.id == plan_id),
+                PensionPlanModel,
             )
-            .where(PensionPlanModel.id == plan_id)
         )
         pension_row = pension_result.first()
         if pension_row is None:
@@ -839,12 +847,15 @@ class SqlAlchemyPayrollRepositoryBase:
         need the exact same join/lookup, just different validation on top.
         """
         health_result = await self._session.execute(
-            select(HealthPlanModel, HealthInstitutionModel)
-            .join(
-                HealthInstitutionModel,
-                HealthPlanModel.institution_id == HealthInstitutionModel.id,
+            self._owned(
+                select(HealthPlanModel, HealthInstitutionModel)
+                .join(
+                    HealthInstitutionModel,
+                    HealthPlanModel.institution_id == HealthInstitutionModel.id,
+                )
+                .where(HealthPlanModel.id == plan_id),
+                HealthPlanModel,
             )
-            .where(HealthPlanModel.id == plan_id)
         )
         health_row = health_result.first()
         if health_row is None:

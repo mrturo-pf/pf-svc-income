@@ -25,6 +25,7 @@ from payroll.infrastructure.db.models.reference_data import (
     PensionInstitutionModel,
     PensionPlanModel,
 )
+from payroll.infrastructure.db.repositories.ownership import require_user_id
 from payroll.shared.dates import last_day_of_month
 
 
@@ -50,20 +51,18 @@ def _to_health_plan_dtos(
 class SqlAlchemyReferenceDataRepository:
     """Provide sql alchemy reference data repository."""
 
-    def __init__(
-        self, session: AsyncSession, current_user_id: int | None = None
-    ) -> None:
-        """Initialize the instance with optional ownership context."""
+    def __init__(self, session: AsyncSession, current_user_id: int) -> None:
+        """Initialize the instance for one authenticated user.
+
+        Pension and health plans are user-owned; institutions, caps, and
+        concepts are global catalogs and stay unscoped.
+        """
         self._session = session
-        self._current_user_id = current_user_id
+        self._current_user_id = require_user_id(current_user_id)
 
     def _owned(self, statement, model):
-        """Apply current-user ownership when context is available."""
-        if self._current_user_id is not None and hasattr(
-            model, "user_id"
-        ):  # pragma: no cover
-            return statement.where(model.user_id == self._current_user_id)
-        return statement
+        """Restrict a statement to rows owned by the current user."""
+        return statement.where(model.user_id == self._current_user_id)
 
     async def list_pension_institutions(self) -> list[PensionInstitutionDTO]:
         """List pension institutions."""
@@ -109,10 +108,7 @@ class SqlAlchemyReferenceDataRepository:
             )
             .order_by(PensionInstitutionModel.name, PensionPlanModel.valid_from)
         )
-        if self._current_user_id is not None:  # pragma: no cover
-            statement = statement.where(
-                PensionPlanModel.user_id == self._current_user_id
-            )
+        statement = self._owned(statement, PensionPlanModel)
         result = await self._session.execute(statement)
         return [
             PensionPlanDTO(
@@ -138,6 +134,7 @@ class SqlAlchemyReferenceDataRepository:
             )
             .order_by(HealthInstitutionModel.name, HealthPlanModel.valid_from)
         )
+        statement = self._owned(statement, HealthPlanModel)
         if not include_inactive:
             statement = statement.where(HealthInstitutionModel.is_active.is_(True))
         result = await self._session.execute(statement)
@@ -179,7 +176,10 @@ class SqlAlchemyReferenceDataRepository:
     ) -> EmployerPaymentRuleDTO | None:
         """Get an employer's configured payment-date rule by exact name."""
         result = await self._session.execute(
-            select(EmployerModel).where(EmployerModel.name == employer_name)
+            self._owned(
+                select(EmployerModel).where(EmployerModel.name == employer_name),
+                EmployerModel,
+            )
         )
         employer = result.scalar_one_or_none()
         if employer is None:
@@ -207,21 +207,23 @@ class SqlAlchemyReferenceDataRepository:
         - (valid_to IS NULL OR reference_date <= valid_to)
         """
         result = await self._session.execute(
-            select(PensionPlanModel, PensionInstitutionModel)
-            .join(
-                PensionInstitutionModel,
-                PensionPlanModel.institution_id == PensionInstitutionModel.id,
-            )
-            .where(
-                and_(
-                    PensionPlanModel.valid_from <= reference_date,
-                    or_(
-                        PensionPlanModel.valid_to.is_(None),
-                        PensionPlanModel.valid_to >= reference_date,
-                    ),
+            self._owned(
+                select(PensionPlanModel, PensionInstitutionModel)
+                .join(
+                    PensionInstitutionModel,
+                    PensionPlanModel.institution_id == PensionInstitutionModel.id,
                 )
-            )
-            .order_by(PensionPlanModel.valid_from.desc())
+                .where(
+                    and_(
+                        PensionPlanModel.valid_from <= reference_date,
+                        or_(
+                            PensionPlanModel.valid_to.is_(None),
+                            PensionPlanModel.valid_to >= reference_date,
+                        ),
+                    )
+                ),
+                PensionPlanModel,
+            ).order_by(PensionPlanModel.valid_from.desc())
         )
         rows = result.all()
         if not rows:
@@ -259,21 +261,23 @@ class SqlAlchemyReferenceDataRepository:
         first_day = date(period_year, period_month, 1)
         last_day = last_day_of_month(first_day)
         result = await self._session.execute(
-            select(HealthPlanModel, HealthInstitutionModel)
-            .join(
-                HealthInstitutionModel,
-                HealthPlanModel.institution_id == HealthInstitutionModel.id,
-            )
-            .where(
-                and_(
-                    HealthInstitutionModel.is_active.is_(True),
-                    HealthPlanModel.valid_from <= last_day,
-                    or_(
-                        HealthPlanModel.valid_to.is_(None),
-                        HealthPlanModel.valid_to >= first_day,
-                    ),
+            self._owned(
+                select(HealthPlanModel, HealthInstitutionModel)
+                .join(
+                    HealthInstitutionModel,
+                    HealthPlanModel.institution_id == HealthInstitutionModel.id,
                 )
-            )
-            .order_by(HealthPlanModel.valid_from.desc())
+                .where(
+                    and_(
+                        HealthInstitutionModel.is_active.is_(True),
+                        HealthPlanModel.valid_from <= last_day,
+                        or_(
+                            HealthPlanModel.valid_to.is_(None),
+                            HealthPlanModel.valid_to >= first_day,
+                        ),
+                    )
+                ),
+                HealthPlanModel,
+            ).order_by(HealthPlanModel.valid_from.desc())
         )
         return _to_health_plan_dtos(result.all())

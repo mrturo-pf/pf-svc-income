@@ -19,6 +19,10 @@ from payroll.interfaces.api.routes.payroll_export import (
 )
 from payroll.interfaces.api.routes.pdf_templates import router as pdf_templates_router
 from payroll.interfaces.api.routes.reference_data import router as reference_data_router
+from payroll.interfaces.api.user_context import (
+    USER_CONTEXT_REQUIRED_BODY,
+    UserContextRequiredError,
+)
 from payroll.interfaces.api.request_correlation import (
     install_request_correlation_middleware,
     install_request_correlation_openapi,
@@ -85,6 +89,14 @@ async def unexpected_error_handler(request: Request, exc: Exception) -> JSONResp
             "path": request.url.path,
         },
     )
+
+
+@app.exception_handler(UserContextRequiredError)
+async def user_context_required_handler(
+    _request: Request, _exc: UserContextRequiredError
+) -> JSONResponse:
+    """Answer 401 when the trusted user context is missing or malformed."""
+    return JSONResponse(status_code=401, content=USER_CONTEXT_REQUIRED_BODY)
 
 
 @app.exception_handler(PayrollError)

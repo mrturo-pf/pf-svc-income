@@ -37,6 +37,7 @@ from payroll.infrastructure.db.models.pdf_template import (
     PdfTemplateModel,
 )
 from payroll.infrastructure.db.models.reference_data import PayrollConceptModel
+from payroll.infrastructure.db.repositories.ownership import require_user_id
 
 _INTEGRITY_ERROR_MESSAGE = (
     "Could not save template: duplicate template_id, a field references an "
@@ -84,18 +85,14 @@ def _to_dto(
 class SqlAlchemyTemplateRepository:
     """Provide SQLAlchemy-backed PDF template storage."""
 
-    def __init__(
-        self, session: AsyncSession, current_user_id: int | None = None
-    ) -> None:
-        """Initialize the repository with optional trusted ownership context."""
+    def __init__(self, session: AsyncSession, current_user_id: int) -> None:
+        """Initialize the repository for one authenticated user."""
         self._session = session
-        self._current_user_id = current_user_id
+        self._current_user_id = require_user_id(current_user_id)
 
-    def _owned(self, statement):
-        """Apply the trusted current-user predicate when available."""
-        if self._current_user_id is not None:
-            return statement.where(PdfTemplateModel.user_id == self._current_user_id)
-        return statement
+    def _owned(self, statement, model=PdfTemplateModel):
+        """Restrict a statement to rows owned by the current user."""
+        return statement.where(model.user_id == self._current_user_id)
 
     async def list_active_templates(self) -> list[PdfTemplateDTO]:
         """List every active template, fields included.
@@ -236,8 +233,11 @@ class SqlAlchemyTemplateRepository:
         """Resolve INC_EMPLOYER.name for a set of ids -- the read path's names."""
         if not employer_ids:
             return {}
-        statement = select(EmployerModel.id, EmployerModel.name).where(
-            EmployerModel.id.in_(employer_ids)
+        statement = self._owned(
+            select(EmployerModel.id, EmployerModel.name).where(
+                EmployerModel.id.in_(employer_ids)
+            ),
+            EmployerModel,
         )
         result = await self._session.execute(statement)
         return {employer_id: name for employer_id, name in result.all()}

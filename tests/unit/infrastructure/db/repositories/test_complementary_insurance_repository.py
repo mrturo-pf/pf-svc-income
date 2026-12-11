@@ -66,7 +66,7 @@ async def test_get_vigent_plans_returns_mapped_plans() -> None:
     mock_result.scalars().all.return_value = [model]
     mock_session.execute.return_value = mock_result
 
-    repo = SqlAlchemyComplementaryInsuranceRepository(mock_session)
+    repo = SqlAlchemyComplementaryInsuranceRepository(mock_session, 1)
     plans = await repo.get_vigent_plans(date(2025, 6, 15))
 
     assert len(plans) == 1
@@ -92,7 +92,7 @@ async def test_get_plan_by_id_found() -> None:
     mock_result.scalar_one_or_none.return_value = model
     mock_session.execute.return_value = mock_result
 
-    repo = SqlAlchemyComplementaryInsuranceRepository(mock_session)
+    repo = SqlAlchemyComplementaryInsuranceRepository(mock_session, 1)
     plan = await repo.get_plan_by_id(1)
 
     assert plan is not None
@@ -108,7 +108,7 @@ async def test_get_plan_by_id_not_found() -> None:
     mock_result.scalar_one_or_none.return_value = None
     mock_session.execute.return_value = mock_result
 
-    repo = SqlAlchemyComplementaryInsuranceRepository(mock_session)
+    repo = SqlAlchemyComplementaryInsuranceRepository(mock_session, 1)
     plan = await repo.get_plan_by_id(999)
 
     assert plan is None
@@ -119,7 +119,7 @@ async def test_assign_plans_to_period_empty_list() -> None:
     """Test assigning empty plan list to period."""
     mock_session = AsyncMock()
     mock_session.add = MagicMock()
-    repo = SqlAlchemyComplementaryInsuranceRepository(mock_session)
+    repo = SqlAlchemyComplementaryInsuranceRepository(mock_session, 1)
 
     await repo.assign_plans_to_period(1, [])
 
@@ -135,7 +135,7 @@ async def test_assign_plans_to_period_adds_new_plans() -> None:
     mock_result.scalar_one_or_none.return_value = None
     mock_session.execute.return_value = mock_result
 
-    repo = SqlAlchemyComplementaryInsuranceRepository(mock_session)
+    repo = SqlAlchemyComplementaryInsuranceRepository(mock_session, 1)
     await repo.assign_plans_to_period(1, [1, 2])
 
     assert mock_session.add.call_count == 2
@@ -150,7 +150,7 @@ async def test_get_period_plans() -> None:
     mock_result.scalars().all.return_value = [model]
     mock_session.execute.return_value = mock_result
 
-    repo = SqlAlchemyComplementaryInsuranceRepository(mock_session)
+    repo = SqlAlchemyComplementaryInsuranceRepository(mock_session, 1)
     plans = await repo.get_period_plans(1)
 
     assert len(plans) == 1

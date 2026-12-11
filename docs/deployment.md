@@ -38,7 +38,7 @@ additional production approval gate is used.
 | `test` | PR + push `main` | lint, vulture, mypy, jscpd, pytest+coverage |
 | `build` | PR + push `main` | Docker build, Trivy scan (SARIF + blocking gate on CRITICAL/HIGH) |
 | `deploy` | push `main` after merge or approved `workflow_dispatch` | push image to AR, deploy Cloud Run (`GCP` environment) |
-| `smoke-test` | successful deploy | verify the fresh public health endpoint |
+| `smoke-test` | successful deploy | call `/health` on the private Cloud Run service with an identity token (`smoke_requires_auth`) |
 | `notify-failure` | any job failure on `main` | SMTP failure email |
 | `notify-success` | successful deploy | SMTP success email |
 
@@ -167,8 +167,22 @@ Configure the following secrets in the repository (Settings → Secrets and vari
 > **pf-svc-reference connectivity is automatic.** `PF_SVC_REFERENCE_URL` is not a secret you
 > configure -- the deploy pipeline injects the direct pf-svc-reference Cloud Run URL as
 > a plain env var. The runtime authenticates that backend call with a Google identity
-> token; no client API key is sent to reference. Legacy API-key secrets are rollback
-> artifacts only and are not part of the active runtime contract.
+> token; no client API key is sent to reference. The legacy `PF_SVC_API_KEY` secret was
+> retired: `deploy.yml` sets `api_key_secret_name: ''`, so the reusable workflow removes any
+> stale binding and mounts no API key.
+
+### Runtime authentication and probes
+
+- Traffic reaches the service only through API Gateway and `pf-svc-gateway-proxy`, which
+  forwards trusted `X-PF-User-ID`/`X-PF-User-Status` headers. See
+  [Authentication and ownership](api.md#authentication-and-ownership).
+- `AUTH_MODE` is read at runtime; the code default is `LEGACY_ONLY` and production is
+  intended to run `USER_ONLY`. `deploy.yml` does **not** currently set `AUTH_MODE`, so a
+  redeploy relies on the value already configured on the Cloud Run service
+  (`--set-env-vars` in the reusable workflow replaces the full variable set, so verify it
+  after deployment).
+- Cloud Run native startup and liveness probes call the public `/health` route; probes
+  bypass IAM and the route needs no user context.
 
 ### Database options
 

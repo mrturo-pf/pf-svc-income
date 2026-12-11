@@ -85,8 +85,8 @@ class PensionPlanModel(Base):
     __tablename__ = "INC_PENS_PLAN"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int | None] = mapped_column(
-        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=True
+    user_id: Mapped[int] = mapped_column(
+        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=False
     )
     institution_id: Mapped[int] = mapped_column(ForeignKey("INC_PENS_INST.id"))
     valid_from: Mapped[date] = mapped_column(Date)
@@ -104,8 +104,8 @@ class HealthPlanModel(Base):
     __tablename__ = "INC_HLTH_PLAN"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int | None] = mapped_column(
-        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=True
+    user_id: Mapped[int] = mapped_column(
+        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=False
     )
     institution_id: Mapped[int] = mapped_column(ForeignKey("INC_HLTH_INST.id"))
     valid_from: Mapped[date] = mapped_column(Date)
@@ -168,8 +168,8 @@ class ComplementaryInsurancePlanModel(Base):
     __tablename__ = "INC_COMP_PLAN"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int | None] = mapped_column(
-        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=True
+    user_id: Mapped[int] = mapped_column(
+        "USER_ID", ForeignKey("USR_USER.id", ondelete="RESTRICT"), nullable=False
     )
     provider_id: Mapped[int] = mapped_column(ForeignKey("INC_COMP_PROV.id"))
     name: Mapped[str] = mapped_column(String(120))

@@ -10,8 +10,8 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from fastapi.testclient import TestClient
 
+from helpers.http_client import trusted_client
 from payroll.application.dto import ImportPayrollResultDTO, ImportedPayrollPeriodDTO
 from payroll.application.errors import PayrollDependencyError, PayrollValidationError
 from payroll.interfaces.api.dependencies import (
@@ -153,7 +153,7 @@ def test_import_payroll_rows_endpoint_defaults_to_commit_mode() -> None:
     """Happy path: posting rows without `mode` resolves the scope as commit."""
     scope = FakeTransactionalSessionScope()
     _override_happy_path(scope)
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.post("/payroll/import/json", json=_payload([SAMPLE_ROW]))
@@ -176,7 +176,7 @@ def test_import_payroll_rows_endpoint_accepts_explicit_commit_mode() -> None:
     """mode="commit" is accepted explicitly (same behavior as the default)."""
     scope = FakeTransactionalSessionScope()
     _override_happy_path(scope)
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.post(
@@ -194,7 +194,7 @@ def test_import_payroll_rows_endpoint_validate_mode_never_commits() -> None:
     """mode="validate" runs the full pipeline but resolves the scope as validate."""
     scope = FakeTransactionalSessionScope()
     _override_happy_path(scope)
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.post(
@@ -226,7 +226,7 @@ def test_import_payroll_rows_endpoint_mixes_insert_and_explicit_update() -> None
     """A commit batch may mix a new insertion and an explicit update."""
     scope = FakeTransactionalSessionScope()
     fake_import = _override_happy_path(scope)
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
     periods = [
         _period([SAMPLE_ROW], period_month=1, payment_date="2026-01-31"),
         _period(
@@ -255,7 +255,7 @@ def test_import_payroll_rows_endpoint_mixed_commit_rolls_back_on_any_failure() -
     """A failure in one block prevents a mixed commit from resolving commit."""
     scope = FakeTransactionalSessionScope()
     fake_import = _override_happy_path(scope)
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
     periods = [
         _period([SAMPLE_ROW], period_month=1, payment_date="2026-01-31"),
         _period(
@@ -288,7 +288,7 @@ def test_import_payroll_rows_endpoint_commit_rejects_unresolved_concept_code() -
     """
     scope = FakeTransactionalSessionScope()
     fake_import = _override_happy_path(scope)
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
     row = {**SAMPLE_ROW, "concept_code": None}
 
     try:
@@ -321,7 +321,7 @@ def test_import_payroll_rows_endpoint_validate_rejects_unresolved_rows_with_422(
     """
     scope = FakeTransactionalSessionScope()
     fake_import = _override_happy_path(scope)
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
     unresolved_row = {"concept_code": None, "amount_clp": "5000"}
 
     try:
@@ -352,7 +352,7 @@ def test_import_payroll_rows_endpoint_accepts_multiple_periods() -> None:
     """
     scope = FakeTransactionalSessionScope()
     fake_import = _override_happy_path(scope)
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
     periods = [
         _period([SAMPLE_ROW]),
         _period([SAMPLE_ROW], period_month=2, payment_date="2026-02-28"),
@@ -390,7 +390,7 @@ def test_import_payroll_rows_endpoint_reports_unresolved_rows_across_periods() -
     """
     scope = FakeTransactionalSessionScope()
     _override_happy_path(scope)
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
     unresolved_row = {"concept_code": None, "amount_clp": "5000"}
     periods = [
         _period([SAMPLE_ROW]),
@@ -416,7 +416,7 @@ def test_import_payroll_rows_endpoint_rejects_empty_periods_list() -> None:
     """`periods` must have at least one element."""
     scope = FakeTransactionalSessionScope()
     _override_happy_path(scope)
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.post(
@@ -439,7 +439,7 @@ def test_import_payroll_rows_endpoint_rejects_duplicate_period_keys() -> None:
     """
     scope = FakeTransactionalSessionScope()
     fake_import = _override_happy_path(scope)
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
     periods = [_period([SAMPLE_ROW]), _period([SAMPLE_ROW])]
 
     try:
@@ -503,7 +503,7 @@ def test_import_payroll_rows_endpoint_rejects_commit_on_genuine_conflict() -> No
     app.dependency_overrides[
         get_transactional_process_imported_payroll_periods_use_case
     ] = lambda: FakeProcessImportedPayrollPeriods()
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.post(
@@ -538,7 +538,7 @@ def test_import_payroll_rows_endpoint_validate_all_unresolved_skips_pipeline() -
     """
     scope = FakeTransactionalSessionScope()
     fake_import = _override_happy_path(scope)
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
     row = {**SAMPLE_ROW, "concept_code": None}
 
     try:
@@ -567,7 +567,7 @@ def test_import_payroll_rows_endpoint_rejects_unknown_mode() -> None:
     """
     scope = FakeTransactionalSessionScope()
     _override_happy_path(scope)
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.post(
@@ -610,7 +610,7 @@ def test_import_payroll_rows_endpoint_rolls_back_on_validation_error() -> None:
     app.dependency_overrides[
         get_transactional_process_imported_payroll_periods_use_case
     ] = lambda: FakeProcessImportedPayrollPeriods()
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.post("/payroll/import/json", json=_payload([], mode="commit"))
@@ -645,9 +645,7 @@ def test_import_payroll_rows_endpoint_returns_502_when_processing_raises() -> No
     app.dependency_overrides[
         get_transactional_process_imported_payroll_periods_use_case
     ] = lambda: FakeProcessRaisesDependencyError()
-    client = TestClient(
-        app, headers={"X-API-Key": "test-key"}, raise_server_exceptions=False
-    )
+    client = trusted_client(app, raise_server_exceptions=False)
 
     try:
         response = client.post("/payroll/import/json", json=_payload([SAMPLE_ROW]))

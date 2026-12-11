@@ -72,7 +72,7 @@ async def test_maintain_employers_creates_and_updates() -> None:
     """Create and update employers in one batch."""
     existing = employer_model(1)
     session = Session([Result(scalar_one=existing)])
-    result = await Repo(session).maintain_employers(
+    result = await Repo(session, current_user_id=1).maintain_employers(
         [employer_command(), employer_command(1)]
     )
     assert len(result.employers) == 2
@@ -84,7 +84,7 @@ async def test_maintain_employers_rejects_unknown_update() -> None:
     """Reject an update targeting an unknown employer."""
     session = Session([Result(scalar_one=None)])
     with pytest.raises(errors.PayrollNotFoundError):
-        await Repo(session).maintain_employers([employer_command(9)])
+        await Repo(session, current_user_id=1).maintain_employers([employer_command(9)])
 
 
 @pytest.mark.asyncio
@@ -107,16 +107,16 @@ async def test_maintain_contracts_creates_and_updates() -> None:
             Result(scalar_one=existing),
         ]
     )
-    result = await Repo(session).maintain_contracts(
+    result = await Repo(session, current_user_id=1).maintain_contracts(
         [contract_command(), contract_command(4)]
     )
     assert len(result.contracts) == 2
     overlap_statement = str(session.statements[1])
     assert "employer_id" in overlap_statement
     with pytest.raises(errors.PayrollNotFoundError):
-        await Repo(Session([Result(scalar_one=None)])).maintain_contracts(
-            [contract_command(99)]
-        )
+        await Repo(
+            Session([Result(scalar_one=None)]), current_user_id=1
+        ).maintain_contracts([contract_command(99)])
 
 
 @pytest.mark.asyncio
@@ -130,7 +130,9 @@ async def test_maintain_contracts_rejects_unknown_update() -> None:
         ]
     )
     with pytest.raises(errors.PayrollNotFoundError):
-        await Repo(session).maintain_contracts([contract_command(99)])
+        await Repo(session, current_user_id=1).maintain_contracts(
+            [contract_command(99)]
+        )
     """Reject invalid interval and overlapping contracts."""
     bad = EmploymentContractMaintenanceDTO(
         id=None,
@@ -141,7 +143,7 @@ async def test_maintain_contracts_rejects_unknown_update() -> None:
         position="Engineer",
     )
     with pytest.raises(errors.PayrollValidationError):
-        await Repo(Session([])).maintain_contracts([bad])
+        await Repo(Session([]), current_user_id=1).maintain_contracts([bad])
     conflict = payroll.EmploymentContractModel(
         id=8,
         employer_id=2,
@@ -154,7 +156,7 @@ async def test_maintain_contracts_rejects_unknown_update() -> None:
         [Result(scalar_one=employer_model()), Result(scalar_rows=[conflict])]
     )
     with pytest.raises(errors.PayrollConflictError):
-        await Repo(session).maintain_contracts([contract_command()])
+        await Repo(session, current_user_id=1).maintain_contracts([contract_command()])
 
 
 @pytest.mark.asyncio
@@ -177,7 +179,8 @@ async def test_list_employers_and_contracts() -> None:
                 Result(scalar_rows=[(contract, 1, "ACME")]),
                 Result(scalar_rows=[(contract, 1, "ACME")]),
             ]
-        )
+        ),
+        current_user_id=1,
     )
     assert len(await repository.list_employers()) == 1
     assert len(await repository.list_contracts()) == 1
@@ -202,14 +205,16 @@ async def test_maintain_contracts_rejects_all_invalid_date_shapes(
 ) -> None:
     """Reject every invalid contract date shape."""
     with pytest.raises(errors.PayrollValidationError):
-        await Repo(Session([])).maintain_contracts([command])
+        await Repo(Session([]), current_user_id=1).maintain_contracts([command])
 
 
 @pytest.mark.asyncio
 async def test_delete_employers_rejects_missing_and_blocked() -> None:
     """Reject missing and dependent employers."""
     with pytest.raises(errors.PayrollNotFoundError):
-        await Repo(Session([Result(scalar_rows=[])])).delete_employers([1])
+        await Repo(
+            Session([Result(scalar_rows=[])]), current_user_id=1
+        ).delete_employers([1])
     session = Session(
         [
             Result(scalar_rows=[employer_model()]),
@@ -218,7 +223,7 @@ async def test_delete_employers_rejects_missing_and_blocked() -> None:
         ]
     )
     with pytest.raises(errors.PayrollConflictError):
-        await Repo(session).delete_employers([1])
+        await Repo(session, current_user_id=1).delete_employers([1])
 
 
 @pytest.mark.asyncio
@@ -233,7 +238,7 @@ async def test_delete_employers_succeeds_without_dependents() -> None:
             Result(scalar_rows=[]),
         ]
     )
-    await Repo(session).delete_employers([1])
+    await Repo(session, current_user_id=1).delete_employers([1])
     assert len(session.statements) == 6
 
 
@@ -249,7 +254,7 @@ async def test_delete_employers_rejects_active_templates() -> None:
         ]
     )
     with pytest.raises(errors.PayrollConflictError) as error:
-        await Repo(session).delete_employers([1])
+        await Repo(session, current_user_id=1).delete_employers([1])
     conflicts = error.value.detail["employer_deletion_conflicts"]
     assert conflicts[0]["active_template_ids"] == [25]
 
@@ -258,7 +263,9 @@ async def test_delete_employers_rejects_active_templates() -> None:
 async def test_delete_contracts_rejects_missing_and_payroll_blocker() -> None:
     """Reject missing contracts and contracts referenced by a payroll month."""
     with pytest.raises(errors.PayrollNotFoundError):
-        await Repo(Session([Result(scalar_rows=[])])).delete_contracts([1])
+        await Repo(
+            Session([Result(scalar_rows=[])]), current_user_id=1
+        ).delete_contracts([1])
     contract = payroll.EmploymentContractModel(
         id=1,
         employer_id=1,
@@ -277,7 +284,7 @@ async def test_delete_contracts_rejects_missing_and_payroll_blocker() -> None:
     )
     session = Session([Result(scalar_rows=[contract]), Result(scalar_rows=[period])])
     with pytest.raises(errors.PayrollConflictError):
-        await Repo(session).delete_contracts([1])
+        await Repo(session, current_user_id=1).delete_contracts([1])
 
 
 @pytest.mark.asyncio
@@ -292,5 +299,5 @@ async def test_delete_contracts_succeeds_without_payroll_blocker() -> None:
         position=None,
     )
     session = Session([Result(scalar_rows=[contract]), Result(scalar_rows=[])])
-    await Repo(session).delete_contracts([1])
+    await Repo(session, current_user_id=1).delete_contracts([1])
     assert len(session.statements) == 3

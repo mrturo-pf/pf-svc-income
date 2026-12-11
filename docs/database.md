@@ -106,6 +106,27 @@ pf-svc-income **owns** the following tables (writes allowed):
 |---|---|---|
 | `INC_MV_PAY_SUMMARY` | Materialized view | Aggregated payroll summaries |
 
+### User ownership (`USER_ID`)
+
+Ten tables are user-owned and carry `"USER_ID" BIGINT NOT NULL` (FK to `USR_USER(id)`,
+`ON DELETE RESTRICT`, pf-db migrations 0027/0028): `INC_EMPLOYER`, `INC_EMP_CONT`,
+`INC_PENS_PLAN`, `INC_HLTH_PLAN`, `INC_COMP_PLAN`, `INC_PAYROLL`, `INC_PAY_PRD_HLTH`,
+`INC_PAY_PRD_COMP`, `INC_PAY_ITEM`, and `INC_PAY_PDF_TEMPLATE`. `INC_PAY_CONCEPT`,
+the institution tables, `INC_CNTRB_CAP`, and `INC_COMP_PROV` are global catalogs without
+`USER_ID`.
+
+- The ORM mirrors the schema: `user_id` is `Mapped[int]` with `nullable=False` on those
+  ten models. `USR_USER` is declared in the ORM metadata as a reference-only table
+  (`models/user_reference.py`, `id` column only) so the foreign keys resolve; this
+  service never reads or writes it and pf-db remains the schema owner.
+- Every repository of owned tables is constructed with a mandatory `current_user_id`
+  (`ValueError` otherwise); all reads, locks, updates, and deletes filter by it and
+  every insert sets it. A foreign id is indistinguishable from a missing one (`404`).
+  See [Authentication and ownership](api.md#authentication-and-ownership).
+- Global uniqueness is unchanged and still crosses users: `INC_EMPLOYER.name` and
+  `INC_PAY_PDF_TEMPLATE.template_id` are `UNIQUE` across the whole table, so a name
+  already used by another user is rejected on write.
+
 ## Tables accessed (read-only)
 
 pf-svc-income **reads** these tables owned by [pf-svc-reference](https://github.com/mrturo-pf/pf-svc-reference):

@@ -91,7 +91,8 @@ async def test_preflight_reports_existing_natural_key() -> None:
                 Result(scalar_one=existing),
                 Result(first=object()),
             ]
-        )  # type: ignore[arg-type]
+        ),  # type: ignore[arg-type]
+        current_user_id=1,
     )
 
     with pytest.raises(ValueError, match="natural keys already exist"):
@@ -105,7 +106,8 @@ async def test_preflight_reports_missing_contract_interval() -> None:
     repository = SqlAlchemyPayrollRepository(
         Session(
             [Result(scalar_one=employer), Result(scalar_one=None), Result(first=None)]
-        )  # type: ignore[arg-type]
+        ),  # type: ignore[arg-type]
+        current_user_id=1,
     )
 
     with pytest.raises(ValueError, match="eligible contract interval"):
@@ -126,7 +128,8 @@ async def test_preflight_reports_worked_days_capacity() -> None:
                 Result(),
                 Result(scalar_rows=[existing]),
             ]
-        )  # type: ignore[arg-type]
+        ),  # type: ignore[arg-type]
+        current_user_id=1,
     )
 
     with pytest.raises(ValueError, match="worked-days capacity"):
@@ -144,7 +147,8 @@ async def test_preflight_allows_explicit_update_with_ended_contract() -> None:
                 Result(),
                 Result(scalar_rows=[existing]),
             ]
-        )  # type: ignore[arg-type]
+        ),  # type: ignore[arg-type]
+        current_user_id=1,
     )
 
     await repository._preflight_json_periods(
@@ -164,7 +168,8 @@ async def test_preflight_skips_legacy_rows() -> None:
         amount_clp=Decimal("100"),
     )
     repository = SqlAlchemyPayrollRepository(
-        Session([Result(), Result(scalar_rows=[])])  # type: ignore[arg-type]
+        Session([Result(), Result(scalar_rows=[])]),  # type: ignore[arg-type]
+        current_user_id=1,
     )
 
     await repository._preflight_json_periods({("LEGACY", 2026, 8): [legacy]})
@@ -187,7 +192,8 @@ async def test_preflight_checks_multiple_period_months() -> None:
                 Result(),
                 Result(scalar_rows=[]),
             ]
-        )  # type: ignore[arg-type]
+        ),  # type: ignore[arg-type]
+        current_user_id=1,
     )
 
     await repository._preflight_json_periods(
@@ -202,7 +208,8 @@ async def test_preflight_checks_multiple_period_months() -> None:
 async def test_preflight_rejects_missing_employer() -> None:
     """Reject JSON insertion when the employer does not exist."""
     repository = SqlAlchemyPayrollRepository(
-        Session([Result(scalar_one=None)])  # type: ignore[arg-type]
+        Session([Result(scalar_one=None)]),  # type: ignore[arg-type]
+        current_user_id=1,
     )
 
     with pytest.raises(ValueError, match="employment contract must exist"):
@@ -215,7 +222,8 @@ async def test_import_rows_invokes_json_preflight(
 ) -> None:
     """Invoke preflight when a row carries the JSON-origin marker."""
     repository = SqlAlchemyPayrollRepository(
-        Session([Result(scalar_rows=[SimpleNamespace(id=1, code="SALARY_BASE")])])  # type: ignore[arg-type]
+        Session([Result(scalar_rows=[SimpleNamespace(id=1, code="SALARY_BASE")])]),  # type: ignore[arg-type]
+        current_user_id=1,
     )
 
     async def fail_preflight(_groups: object) -> None:

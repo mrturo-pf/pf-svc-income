@@ -6,9 +6,9 @@ from io import BytesIO
 
 import pytest
 from fastapi import HTTPException
-from fastapi.testclient import TestClient
 from starlette.datastructures import UploadFile
 
+from helpers.http_client import trusted_client
 from payroll.application.dto import PdfImportPreviewDTO, PdfImportPreviewRowDTO
 from payroll.application.errors import PayrollValidationError
 from payroll.interfaces.api.dependencies import get_preview_pdf_import_use_case
@@ -97,7 +97,7 @@ def test_preview_pdf_import_endpoint_returns_preview_for_one_file() -> None:
     app.dependency_overrides[get_preview_pdf_import_use_case] = lambda: (
         FakePreviewPdfImport()
     )
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.post(
@@ -128,7 +128,7 @@ def test_preview_pdf_import_endpoint_returns_preview_per_file_in_upload_order() 
     app.dependency_overrides[get_preview_pdf_import_use_case] = lambda: (
         FakePreviewPdfImport()
     )
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.post(
@@ -159,7 +159,7 @@ def test_preview_pdf_import_endpoint_requires_filename() -> None:
     app.dependency_overrides[get_preview_pdf_import_use_case] = lambda: (
         FakePreviewPdfImport()
     )
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.post(
@@ -181,7 +181,7 @@ def test_preview_pdf_import_endpoint_fails_whole_batch_on_one_bad_file() -> None
     app.dependency_overrides[get_preview_pdf_import_use_case] = lambda: (
         FakePreviewPdfImport()
     )
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.post(
@@ -202,7 +202,7 @@ def test_preview_pdf_import_endpoint_surfaces_validation_errors() -> None:
     app.dependency_overrides[get_preview_pdf_import_use_case] = lambda: (
         ErrorPreviewPdfImport()
     )
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.post(

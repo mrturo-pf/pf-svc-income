@@ -58,7 +58,8 @@ class SqlAlchemyPayrollCommandRepository(SqlAlchemyPayrollRepositoryBase):
         """Replace health plan snapshots for a payroll period."""
         await self._session.execute(
             delete(PayrollPeriodHealthPlanModel).where(
-                PayrollPeriodHealthPlanModel.period_id == period_id
+                PayrollPeriodHealthPlanModel.period_id == period_id,
+                PayrollPeriodHealthPlanModel.user_id == self._current_user_id,
             )
         )
         self._session.add_all(
@@ -75,27 +76,35 @@ class SqlAlchemyPayrollCommandRepository(SqlAlchemyPayrollRepositoryBase):
     async def _get_taxable_income_clp(self, period_id: int) -> Decimal:
         """Return taxable income for the given period."""
         result = await self._session.execute(
-            select(func.coalesce(func.sum(PayrollItemModel.amount_clp), 0))
-            .join(
-                PayrollConceptModel,
-                PayrollItemModel.concept_id == PayrollConceptModel.id,
+            self._owned(
+                select(func.coalesce(func.sum(PayrollItemModel.amount_clp), 0))
+                .join(
+                    PayrollConceptModel,
+                    PayrollItemModel.concept_id == PayrollConceptModel.id,
+                )
+                .where(PayrollItemModel.period_id == period_id)
+                .where(PayrollConceptModel.kind == PayrollConceptKind.INCOME)
+                .where(PayrollConceptModel.is_taxable.is_(True)),
+                PayrollItemModel,
             )
-            .where(PayrollItemModel.period_id == period_id)
-            .where(PayrollConceptModel.kind == PayrollConceptKind.INCOME)
-            .where(PayrollConceptModel.is_taxable.is_(True))
         )
         return Decimal(result.scalar_one())
 
     async def _get_deductible_amount_clp(self, period_id: int) -> Decimal:
         """Return deductible income-tax amount for the given period."""
         result = await self._session.execute(
-            select(func.coalesce(func.sum(PayrollItemModel.amount_clp), 0))
-            .join(
-                PayrollConceptModel,
-                PayrollItemModel.concept_id == PayrollConceptModel.id,
+            self._owned(
+                select(func.coalesce(func.sum(PayrollItemModel.amount_clp), 0))
+                .join(
+                    PayrollConceptModel,
+                    PayrollItemModel.concept_id == PayrollConceptModel.id,
+                )
+                .where(PayrollItemModel.period_id == period_id)
+                .where(
+                    PayrollConceptModel.code.in_(INCOME_TAX_DEDUCTIBLE_CONCEPT_CODES)
+                ),
+                PayrollItemModel,
             )
-            .where(PayrollItemModel.period_id == period_id)
-            .where(PayrollConceptModel.code.in_(INCOME_TAX_DEDUCTIBLE_CONCEPT_CODES))
         )
         return Decimal(result.scalar_one())
 
@@ -138,6 +147,7 @@ class SqlAlchemyPayrollCommandRepository(SqlAlchemyPayrollRepositoryBase):
             delete(PayrollItemModel).where(
                 PayrollItemModel.period_id == period_id,
                 PayrollItemModel.concept_id == concept.id,
+                PayrollItemModel.user_id == self._current_user_id,
             )
         )
         self._session.add(
@@ -154,14 +164,15 @@ class SqlAlchemyPayrollCommandRepository(SqlAlchemyPayrollRepositoryBase):
     ) -> EmploymentContractModel:
         """Return the contract effective for a payroll period or raise."""
         result = await self._session.execute(
-            select(EmploymentContractModel)
-            .where(
-                EmploymentContractModel.employer_id == period.employer_id,
-                EmploymentContractModel.started_at <= period.payment_date,
-                (EmploymentContractModel.ended_at.is_(None))
-                | (EmploymentContractModel.ended_at >= period.payment_date),
-            )
-            .order_by(
+            self._owned(
+                select(EmploymentContractModel).where(
+                    EmploymentContractModel.employer_id == period.employer_id,
+                    EmploymentContractModel.started_at <= period.payment_date,
+                    (EmploymentContractModel.ended_at.is_(None))
+                    | (EmploymentContractModel.ended_at >= period.payment_date),
+                ),
+                EmploymentContractModel,
+            ).order_by(
                 EmploymentContractModel.started_at.desc(),
                 EmploymentContractModel.id.desc(),
             )
@@ -207,8 +218,11 @@ class SqlAlchemyPayrollCommandRepository(SqlAlchemyPayrollRepositoryBase):
 
         taxable_income_clp = await self._get_taxable_income_clp(period.id)
         assigned_plan_ids_result = await self._session.execute(
-            select(PayrollPeriodHealthPlanModel.health_plan_id).where(
-                PayrollPeriodHealthPlanModel.period_id == period.id
+            self._owned(
+                select(PayrollPeriodHealthPlanModel.health_plan_id).where(
+                    PayrollPeriodHealthPlanModel.period_id == period.id
+                ),
+                PayrollPeriodHealthPlanModel,
             )
         )
         assigned_plan_ids = [
@@ -322,6 +336,7 @@ class SqlAlchemyPayrollCommandRepository(SqlAlchemyPayrollRepositoryBase):
                 PayrollItemModel.concept_id.in_(
                     [concept.id for concept in concepts.values()]
                 ),
+                PayrollItemModel.user_id == self._current_user_id,
             )
         )
         await self._replace_period_item(

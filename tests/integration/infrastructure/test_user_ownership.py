@@ -1,6 +1,5 @@
 """Real PostgreSQL cross-user ownership integration checks."""
 
-import os
 import asyncpg
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -17,21 +16,17 @@ from payroll.infrastructure.db.repositories.template_repository import (
 )
 
 
-pytestmark = pytest.mark.skipif(
-    not os.getenv("PF_SVC_INCOME_DATABASE_URL"),
-    reason="PF_SVC_INCOME_DATABASE_URL is required for ownership integration tests",
-)
-
-
 def _asyncpg_url(url: str) -> str:
     """Convert SQLAlchemy's asyncpg URL to an asyncpg DSN."""
     return url.replace("postgresql+asyncpg://", "postgresql://", 1)
 
 
 @pytest.mark.asyncio
-async def test_user_a_cannot_read_user_b_income_entities() -> None:
+async def test_user_a_cannot_read_user_b_income_entities(
+    income_database_url: str,
+) -> None:
     """Repositories prevent user A from reading user B's owned rows."""
-    database_url = os.environ["PF_SVC_INCOME_DATABASE_URL"]
+    database_url = income_database_url
     raw = await asyncpg.connect(_asyncpg_url(database_url))
     suffix = "ownership_ab"
     try:

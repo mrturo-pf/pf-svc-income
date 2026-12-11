@@ -99,15 +99,13 @@ class SqlAlchemyEmployerContractRepositoryMixin(SqlAlchemyPayrollRepositoryBase)
                 self._session.add(model)
                 await self._session.flush()
             else:
-                contract_statement = select(EmploymentContractModel).where(
-                    EmploymentContractModel.id == command.id
-                )
-                if self._current_user_id is not None:  # pragma: no cover
-                    contract_statement = contract_statement.where(
-                        EmploymentContractModel.user_id == self._current_user_id
-                    )
                 result = await self._session.execute(
-                    contract_statement.with_for_update()
+                    self._owned(
+                        select(EmploymentContractModel).where(
+                            EmploymentContractModel.id == command.id
+                        ),
+                        EmploymentContractModel,
+                    ).with_for_update()
                 )
                 loaded_model = result.scalar_one_or_none()
                 if loaded_model is None:
@@ -127,13 +125,15 @@ class SqlAlchemyEmployerContractRepositoryMixin(SqlAlchemyPayrollRepositoryBase)
 
     async def list_employers(self) -> list[EmployerReadDTO]:
         """List employers with their nested contracts ordered by ID."""
-        statement = select(EmployerModel).order_by(EmployerModel.id)
-        if self._current_user_id is not None:  # pragma: no cover
-            statement = statement.where(EmployerModel.user_id == self._current_user_id)
+        statement = self._owned(
+            select(EmployerModel).order_by(EmployerModel.id), EmployerModel
+        )
         result = await self._session.execute(statement)
         employers = list(result.scalars().all())
         contracts = await self._session.execute(
-            select(EmploymentContractModel).order_by(
+            self._owned(
+                select(EmploymentContractModel), EmploymentContractModel
+            ).order_by(
                 EmploymentContractModel.employer_id,
                 EmploymentContractModel.started_at,
                 EmploymentContractModel.id,
@@ -191,12 +191,14 @@ class SqlAlchemyEmployerContractRepositoryMixin(SqlAlchemyPayrollRepositoryBase)
             .join(
                 EmployerModel, EmploymentContractModel.employer_id == EmployerModel.id
             )
+            .where(EmployerModel.user_id == self._current_user_id)
             .order_by(
                 EmploymentContractModel.employer_id,
                 EmploymentContractModel.started_at,
                 EmploymentContractModel.id,
             )
         )
+        statement = self._owned(statement, EmploymentContractModel)
         if employer_id is not None:
             statement = statement.where(
                 EmploymentContractModel.employer_id == employer_id
@@ -210,9 +212,10 @@ class SqlAlchemyEmployerContractRepositoryMixin(SqlAlchemyPayrollRepositoryBase)
     async def delete_employers(self, employer_ids: list[int]) -> None:
         """Delete employers only when contracts and payrolls are absent."""
         result = await self._session.execute(
-            select(EmployerModel)
-            .where(EmployerModel.id.in_(employer_ids))
-            .with_for_update()
+            self._owned(
+                select(EmployerModel).where(EmployerModel.id.in_(employer_ids)),
+                EmployerModel,
+            ).with_for_update()
         )
         employers = list(result.scalars().all())
         found = {model.id for model in employers}
@@ -222,13 +225,19 @@ class SqlAlchemyEmployerContractRepositoryMixin(SqlAlchemyPayrollRepositoryBase)
         blockers: list[dict[str, object]] = []
         for employer_id in employer_ids:
             contracts = await self._session.execute(
-                select(EmploymentContractModel.id).where(
-                    EmploymentContractModel.employer_id == employer_id
+                self._owned(
+                    select(EmploymentContractModel.id).where(
+                        EmploymentContractModel.employer_id == employer_id
+                    ),
+                    EmploymentContractModel,
                 )
             )
             periods = await self._session.execute(
-                select(PayrollPeriodModel.id).where(
-                    PayrollPeriodModel.employer_id == employer_id
+                self._owned(
+                    select(PayrollPeriodModel.id).where(
+                        PayrollPeriodModel.employer_id == employer_id
+                    ),
+                    PayrollPeriodModel,
                 )
             )
             contract_ids = list(contracts.scalars().all())
@@ -242,9 +251,12 @@ class SqlAlchemyEmployerContractRepositoryMixin(SqlAlchemyPayrollRepositoryBase)
                     }
                 )
         active_templates = await self._session.execute(
-            select(PdfTemplateModel.id).where(
-                PdfTemplateModel.employer_id.in_(employer_ids),
-                PdfTemplateModel.is_active.is_(true()),
+            self._owned(
+                select(PdfTemplateModel.id).where(
+                    PdfTemplateModel.employer_id.in_(employer_ids),
+                    PdfTemplateModel.is_active.is_(true()),
+                ),
+                PdfTemplateModel,
             )
         )
         active_template_ids = list(active_templates.scalars().all())
@@ -271,18 +283,25 @@ class SqlAlchemyEmployerContractRepositoryMixin(SqlAlchemyPayrollRepositoryBase)
             delete(PdfTemplateModel).where(
                 PdfTemplateModel.employer_id.in_(employer_ids),
                 PdfTemplateModel.is_active.is_(false()),
+                PdfTemplateModel.user_id == self._current_user_id,
             )
         )
         await self._session.execute(
-            delete(EmployerModel).where(EmployerModel.id.in_(employer_ids))
+            delete(EmployerModel).where(
+                EmployerModel.id.in_(employer_ids),
+                EmployerModel.user_id == self._current_user_id,
+            )
         )
 
     async def delete_contracts(self, contract_ids: list[int]) -> None:
         """Delete contracts that have no payroll in their worked-month range."""
         result = await self._session.execute(
-            select(EmploymentContractModel)
-            .where(EmploymentContractModel.id.in_(contract_ids))
-            .with_for_update()
+            self._owned(
+                select(EmploymentContractModel).where(
+                    EmploymentContractModel.id.in_(contract_ids)
+                ),
+                EmploymentContractModel,
+            ).with_for_update()
         )
         contracts = list(result.scalars().all())
         found = {model.id for model in contracts}
@@ -292,8 +311,11 @@ class SqlAlchemyEmployerContractRepositoryMixin(SqlAlchemyPayrollRepositoryBase)
         blockers: list[dict[str, object]] = []
         for contract in contracts:
             periods_result = await self._session.execute(
-                select(PayrollPeriodModel).where(
-                    PayrollPeriodModel.employer_id == contract.employer_id
+                self._owned(
+                    select(PayrollPeriodModel).where(
+                        PayrollPeriodModel.employer_id == contract.employer_id
+                    ),
+                    PayrollPeriodModel,
                 )
             )
             period_ids = [
@@ -316,15 +338,17 @@ class SqlAlchemyEmployerContractRepositoryMixin(SqlAlchemyPayrollRepositoryBase)
             )
         await self._session.execute(
             delete(EmploymentContractModel).where(
-                EmploymentContractModel.id.in_(contract_ids)
+                EmploymentContractModel.id.in_(contract_ids),
+                EmploymentContractModel.user_id == self._current_user_id,
             )
         )
 
     async def _load_employer(self, employer_id: int, *, lock: bool) -> EmployerModel:
         """Load an employer or raise a stable not-found error."""
-        statement = select(EmployerModel).where(EmployerModel.id == employer_id)
-        if self._current_user_id is not None:  # pragma: no cover
-            statement = statement.where(EmployerModel.user_id == self._current_user_id)
+        statement = self._owned(
+            select(EmployerModel).where(EmployerModel.id == employer_id),
+            EmployerModel,
+        )
         if lock:
             statement = statement.with_for_update()
         result = await self._session.execute(statement)
@@ -338,18 +362,22 @@ class SqlAlchemyEmployerContractRepositoryMixin(SqlAlchemyPayrollRepositoryBase)
     ) -> None:
         """Reject any interval overlap, excluding the update target itself."""
         result = await self._session.execute(
-            select(EmploymentContractModel).where(
-                EmploymentContractModel.employer_id == command.employer_id,
-                EmploymentContractModel.started_at <= (command.ended_at or date.max),
-                (
-                    EmploymentContractModel.ended_at.is_(None)
-                    | (EmploymentContractModel.ended_at >= command.started_at)
+            self._owned(
+                select(EmploymentContractModel).where(
+                    EmploymentContractModel.employer_id == command.employer_id,
+                    EmploymentContractModel.started_at
+                    <= (command.ended_at or date.max),
+                    (
+                        EmploymentContractModel.ended_at.is_(None)
+                        | (EmploymentContractModel.ended_at >= command.started_at)
+                    ),
+                    (
+                        EmploymentContractModel.id != command.id
+                        if command.id is not None
+                        else true()
+                    ),
                 ),
-                (
-                    EmploymentContractModel.id != command.id
-                    if command.id is not None
-                    else true()
-                ),
+                EmploymentContractModel,
             )
         )
         conflicts = list(result.scalars().all())

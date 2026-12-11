@@ -2,7 +2,7 @@
 
 from collections.abc import AsyncIterator
 
-from fastapi import Depends, Header
+from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from payroll.application.ports.income_tax_bracket import IncomeTaxBracketPort
@@ -49,12 +49,26 @@ from payroll.interfaces.repositories import (
 )
 from payroll.infrastructure.pdf_import.extractor import TemplatePdfPayrollExtractor
 from payroll.config import settings
+from payroll.interfaces.api.user_context import read_user_id
 from payroll.interfaces.session import (
     SessionLocal,
     TransactionalSessionScope,
     open_session,
     open_transactional_session,
 )
+
+
+def get_current_user_id(request: Request) -> int:
+    """Return the authenticated user id forwarded by the trusted gateway proxy.
+
+    The single seam that feeds every owned-table repository factory: it never
+    yields None, so no repository can be built without a user. A missing,
+    repeated, or non-canonical ``X-PF-User-ID`` raises UserContextRequiredError
+    (401 ``USER_CONTEXT_REQUIRED``). The fail-closed middleware that will
+    replace the header read with ``request.state`` only has to change this
+    function.
+    """
+    return read_user_id(request)
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:
@@ -64,7 +78,7 @@ async def get_session() -> AsyncIterator[AsyncSession]:
 
 
 def get_reference_data_repository(
-    user_id: int | None = Header(default=None, alias="X-PF-User-ID"),
+    user_id: int = Depends(get_current_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> ReferenceDataRepository:
     """Get reference data repository with trusted proxy ownership context."""
@@ -79,7 +93,7 @@ def get_reference_data_queries(
 
 
 def get_payroll_repository(
-    user_id: int | None = Header(default=None, alias="X-PF-User-ID"),
+    user_id: int = Depends(get_current_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> PayrollRepository:
     """Get payroll repository.
@@ -90,7 +104,9 @@ def get_payroll_repository(
     simply never reads it. See docs/proposals/net-pay-prediction-
     reimplementation-recommendation.md.
     """
-    return SqlAlchemyPayrollRepository(session, get_market_data_repository(), user_id)
+    return SqlAlchemyPayrollRepository(
+        session, get_market_data_repository(), current_user_id=user_id
+    )
 
 
 def get_market_data_repository() -> MarketDataRepository:
@@ -110,14 +126,15 @@ def get_income_tax_bracket_client() -> IncomeTaxBracketPort:
 
 
 def get_complementary_insurance_repository(
+    user_id: int = Depends(get_current_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> ComplementaryInsuranceRepository:
-    """Get complementary insurance repository."""
-    return SqlAlchemyComplementaryInsuranceRepository(session)
+    """Get complementary insurance repository scoped to the current user."""
+    return SqlAlchemyComplementaryInsuranceRepository(session, user_id)
 
 
 def get_template_repository(
-    user_id: int | None = Header(default=None, alias="X-PF-User-ID"),
+    user_id: int = Depends(get_current_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> TemplateRepository:
     """Get the full PDF template repository with trusted ownership context."""
@@ -125,7 +142,7 @@ def get_template_repository(
 
 
 def get_template_reader(
-    user_id: int | None = Header(default=None, alias="X-PF-User-ID"),
+    user_id: int = Depends(get_current_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> TemplateReader:
     """Get a read-only PDF template reader, used by PreviewPdfImport.
@@ -163,6 +180,7 @@ async def get_transactional_session() -> AsyncIterator[TransactionalSessionScope
 
 
 def get_transactional_payroll_repository(
+    user_id: int = Depends(get_current_user_id),
     scope: TransactionalSessionScope = Depends(get_transactional_session),
 ) -> PayrollRepository:
     """Get a payroll repository bound to the transactional session scope.
@@ -173,14 +191,17 @@ def get_transactional_payroll_repository(
     reached through this transactional path today, but there is no reason
     for the two factories to drift.
     """
-    return SqlAlchemyPayrollRepository(scope.session, get_market_data_repository())
+    return SqlAlchemyPayrollRepository(
+        scope.session, get_market_data_repository(), current_user_id=user_id
+    )
 
 
 def get_transactional_complementary_insurance_repository(
+    user_id: int = Depends(get_current_user_id),
     scope: TransactionalSessionScope = Depends(get_transactional_session),
 ) -> ComplementaryInsuranceRepository:
     """Get a complementary insurance repository bound to the same scope."""
-    return SqlAlchemyComplementaryInsuranceRepository(scope.session)
+    return SqlAlchemyComplementaryInsuranceRepository(scope.session, user_id)
 
 
 def get_transactional_delete_payroll_periods_use_case(

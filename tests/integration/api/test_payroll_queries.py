@@ -5,8 +5,8 @@ from decimal import Decimal
 
 import pytest
 from fastapi import HTTPException
-from fastapi.testclient import TestClient
 
+from helpers.http_client import trusted_client
 from payroll.application.errors import PayrollPeriodNotFoundError
 from payroll.application.dto import (
     PayrollPeriodRangeContextDTO,
@@ -154,7 +154,7 @@ class FakePayrollQueries(PayrollPeriodRangesStubMixin):
 def test_payroll_query_endpoints() -> None:
     """Test payroll query endpoints."""
     app.dependency_overrides[get_payroll_queries] = lambda: FakePayrollQueries()
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         list_response = client.get("/payroll")
@@ -274,7 +274,7 @@ def test_payroll_period_range_forwards_month_query_params() -> None:
 
     fake_queries = CapturingFakeQueries()
     app.dependency_overrides[get_payroll_queries] = lambda: fake_queries
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         no_params_response = client.get("/payroll")
@@ -293,7 +293,7 @@ def test_payroll_period_range_forwards_month_query_params() -> None:
 def test_payroll_period_range_rejects_future_months_over_12() -> None:
     """future_months > 12 is a 422 validation error, never silently clamped."""
     app.dependency_overrides[get_payroll_queries] = lambda: FakePayrollQueries()
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.get("/payroll", params={"future_months": 13})
@@ -306,7 +306,7 @@ def test_payroll_period_range_rejects_future_months_over_12() -> None:
 def test_payroll_period_range_rejects_negative_previous_months() -> None:
     """A negative previous_months is a 422 validation error."""
     app.dependency_overrides[get_payroll_queries] = lambda: FakePayrollQueries()
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.get("/payroll", params={"previous_months": -1})
@@ -329,7 +329,7 @@ def test_payroll_detail_endpoint_surfaces_not_found() -> None:
             raise PayrollPeriodNotFoundError("Payroll period 9 was not found.")
 
     app.dependency_overrides[get_payroll_queries] = lambda: ErrorPayrollQueries()
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.get("/payroll/9")
@@ -589,7 +589,7 @@ def test_period_range_endpoint_computes_increase_for_previous_with_salary_data()
             ]
 
     app.dependency_overrides[get_payroll_queries] = lambda: SalaryFakeQueries()
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.get("/payroll")
@@ -672,7 +672,7 @@ def test_period_range_oldest_previous_uses_lookback_as_predecessor() -> None:
             ]
 
     app.dependency_overrides[get_payroll_queries] = lambda: LookbackFakeQueries()
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.get("/payroll")

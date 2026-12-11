@@ -153,7 +153,7 @@ async def test_sqlalchemy_reference_data_repository_maps_all_catalogs() -> None:
             ),
         ]
     )
-    repository = SqlAlchemyReferenceDataRepository(session)
+    repository = SqlAlchemyReferenceDataRepository(session, 1)
 
     assert [item.code for item in await repository.list_pension_institutions()] == [
         "AFP_UNO"
@@ -202,7 +202,7 @@ async def test_reference_data_repository_can_include_inactive_health_catalogs() 
             FakeResult(joined_rows=[inactive_plan]),
         ]
     )
-    repository = SqlAlchemyReferenceDataRepository(session)
+    repository = SqlAlchemyReferenceDataRepository(session, 1)
 
     health_institutions = await repository.list_health_institutions(
         include_inactive=True
@@ -220,7 +220,10 @@ async def test_api_dependencies_build_repository_queries_and_session(
     """Test api dependencies build repository queries and session."""
     fake_session = await assert_get_session_lifecycle(monkeypatch, dependencies)
 
-    repository = dependencies.get_reference_data_repository(fake_session)  # type: ignore[arg-type]
+    repository = dependencies.get_reference_data_repository(
+        user_id=7,
+        session=fake_session,  # type: ignore[arg-type]
+    )
     queries = dependencies.get_reference_data_queries(repository)
 
     assert isinstance(repository, SqlAlchemyReferenceDataRepository)
@@ -231,7 +234,7 @@ async def test_api_dependencies_build_repository_queries_and_session(
 async def test_reference_data_repo_returns_none_when_no_pension_plan_for_date() -> None:
     """Test returning None when no pension plan matches the reference date."""
     session = FakeSession([FakeResult(joined_rows=[])])
-    repository = SqlAlchemyReferenceDataRepository(session)
+    repository = SqlAlchemyReferenceDataRepository(session, 1)
 
     result = await repository.get_valid_pension_plan_for_date(date(2026, 1, 1))
 
@@ -242,7 +245,7 @@ async def test_reference_data_repo_returns_none_when_no_pension_plan_for_date() 
 async def test_get_employer_payment_rule_returns_none_when_employer_unknown() -> None:
     """Test returning None when no employer with that exact name is registered."""
     session = FakeSession([FakeResult(scalar_one_row=None)])
-    repository = SqlAlchemyReferenceDataRepository(session)
+    repository = SqlAlchemyReferenceDataRepository(session, 1)
 
     result = await repository.get_employer_payment_rule("UNKNOWN-EMPLOYER")
 
@@ -263,7 +266,7 @@ async def test_get_employer_payment_rule_maps_configured_employer() -> None:
         payment_fixed_day_roll=SimpleNamespace(value="previous_business_day"),
     )
     session = FakeSession([FakeResult(scalar_one_row=employer)])
-    repository = SqlAlchemyReferenceDataRepository(session)
+    repository = SqlAlchemyReferenceDataRepository(session, 1)
 
     rule = await repository.get_employer_payment_rule("WALMART-CHILE")
 

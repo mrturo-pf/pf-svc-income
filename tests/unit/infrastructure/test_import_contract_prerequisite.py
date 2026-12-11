@@ -36,7 +36,7 @@ async def test_import_rejects_employer_without_existing_contract() -> None:
             FakeResult(scalar_one=None),
         ]
     )
-    repository = SqlAlchemyPayrollRepository(session)  # type: ignore[arg-type]
+    repository = SqlAlchemyPayrollRepository(session, current_user_id=1)  # type: ignore[arg-type]
 
     with pytest.raises(PayrollConflictError, match="employment contract must exist"):
         await repository.import_rows([build_import_row(employer="UNKNOWN")])

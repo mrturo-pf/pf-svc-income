@@ -7,9 +7,11 @@ from typing import Literal
 
 import pytest
 from fastapi import HTTPException
-from fastapi.testclient import TestClient
 from starlette.datastructures import UploadFile
 
+from fastapi.testclient import TestClient
+
+from helpers.http_client import trusted_client
 from payroll.application.errors import (
     PayrollDependencyError,
     PayrollValidationError,
@@ -159,7 +161,7 @@ def test_payroll_import_endpoint() -> None:
     """Test payroll import endpoint."""
     scope = FakeTransactionalSessionScope()
     _override_import_dependencies(scope, FakeImportPayroll())
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.post(
@@ -225,7 +227,7 @@ def test_payroll_import_endpoint_rejects_commit_on_genuine_conflict() -> None:
     """
     scope = FakeTransactionalSessionScope()
     _override_import_dependencies(scope, FakeImportPayrollWithConflict())
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.post(
@@ -260,7 +262,7 @@ def test_payroll_import_endpoint_accepts_explicit_commit_mode() -> None:
     """
     scope = FakeTransactionalSessionScope()
     _override_import_dependencies(scope, FakeImportPayroll())
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.post(
@@ -286,7 +288,7 @@ def test_payroll_import_endpoint_validate_mode_never_commits() -> None:
     """
     scope = FakeTransactionalSessionScope()
     _override_import_dependencies(scope, FakeImportPayroll())
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.post(
@@ -327,7 +329,7 @@ def test_payroll_import_endpoint_validate_mode_rejects_genuine_conflict_with_422
     """
     scope = FakeTransactionalSessionScope()
     _override_import_dependencies(scope, FakeImportPayrollWithConflict())
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         response = client.post(
@@ -378,9 +380,7 @@ def test_payroll_import_returns_502_when_processing_raises_dependency_error() ->
     _override_import_dependencies(
         scope, FakeImportPayrollOK(), FakeProcessRaisesDependencyError()
     )
-    client = TestClient(
-        app, headers={"X-API-Key": "test-key"}, raise_server_exceptions=False
-    )
+    client = trusted_client(app, raise_server_exceptions=False)
 
     try:
         response = client.post(
@@ -409,7 +409,7 @@ def test_payroll_import_endpoint_requires_filename_and_surfaces_value_errors() -
 
     scope = FakeTransactionalSessionScope()
     _override_import_dependencies(scope, ErrorImportPayroll())
-    client = TestClient(app, headers={"X-API-Key": "test-key"})
+    client = trusted_client(app)
 
     try:
         missing_name = client.post(

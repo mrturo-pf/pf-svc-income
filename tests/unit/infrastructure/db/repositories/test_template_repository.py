@@ -125,7 +125,7 @@ async def test_list_templates_returns_mapped_dtos() -> None:
         _mock_result(all=[_employer_name_row()]),
     ]
 
-    repo = SqlAlchemyTemplateRepository(mock_session)
+    repo = SqlAlchemyTemplateRepository(mock_session, 1)
     templates = await repo.list_templates()
 
     assert templates == [_dto()]
@@ -143,7 +143,7 @@ async def test_list_active_templates_delegates_to_list_templates() -> None:
         _mock_result(all=[_employer_name_row()]),
     ]
 
-    repo = SqlAlchemyTemplateRepository(mock_session)
+    repo = SqlAlchemyTemplateRepository(mock_session, 1)
     templates = await repo.list_active_templates()
 
     assert templates == [_dto()]
@@ -159,7 +159,7 @@ async def test_get_template_found() -> None:
         _mock_result(all=[_employer_name_row()]),
     ]
 
-    repo = SqlAlchemyTemplateRepository(mock_session)
+    repo = SqlAlchemyTemplateRepository(mock_session, 1)
     template = await repo.get_template("acme-v1")
 
     assert template == _dto()
@@ -172,7 +172,7 @@ async def test_get_template_not_found_returns_none() -> None:
     mock_result = _mock_result(scalar_one_or_none=None)
     mock_session.execute.return_value = mock_result
 
-    repo = SqlAlchemyTemplateRepository(mock_session)
+    repo = SqlAlchemyTemplateRepository(mock_session, 1)
     template = await repo.get_template("does-not-exist")
 
     assert template is None
@@ -184,7 +184,7 @@ async def test_resolve_concepts_maps_code_to_ref() -> None:
     mock_session = AsyncMock()
     mock_session.execute.return_value = _mock_result(all=[_resolve_concepts_row()])
 
-    repo = SqlAlchemyTemplateRepository(mock_session)
+    repo = SqlAlchemyTemplateRepository(mock_session, 1)
     concepts = await repo.resolve_concepts({"SALARY_BASE"})
 
     assert concepts == {
@@ -196,7 +196,7 @@ async def test_resolve_concepts_maps_code_to_ref() -> None:
 async def test_resolve_concepts_empty_codes_short_circuits() -> None:
     """No codes means no query at all -- avoids a pointless round trip."""
     mock_session = AsyncMock()
-    repo = SqlAlchemyTemplateRepository(mock_session)
+    repo = SqlAlchemyTemplateRepository(mock_session, 1)
 
     concepts = await repo.resolve_concepts(set())
 
@@ -208,7 +208,7 @@ async def test_resolve_concepts_empty_codes_short_circuits() -> None:
 async def test_load_concepts_by_id_empty_ids_short_circuits() -> None:
     """No ids means no query at all -- mirrors resolve_concepts()'s short-circuit."""
     mock_session = AsyncMock()
-    repo = SqlAlchemyTemplateRepository(mock_session)
+    repo = SqlAlchemyTemplateRepository(mock_session, 1)
 
     concepts = await repo._load_concepts_by_id(set())  # noqa: SLF001
 
@@ -220,7 +220,7 @@ async def test_load_concepts_by_id_empty_ids_short_circuits() -> None:
 async def test_load_employer_names_empty_ids_short_circuits() -> None:
     """No ids means no query at all -- same short-circuit as the concept lookups."""
     mock_session = AsyncMock()
-    repo = SqlAlchemyTemplateRepository(mock_session)
+    repo = SqlAlchemyTemplateRepository(mock_session, 1)
 
     names = await repo._load_employer_names(set())  # noqa: SLF001
 
@@ -239,7 +239,7 @@ async def test_to_field_models_rejects_unknown_concept_code() -> None:
     mock_session = AsyncMock()
     mock_session.execute.return_value = _mock_result(all=[])
 
-    repo = SqlAlchemyTemplateRepository(mock_session)
+    repo = SqlAlchemyTemplateRepository(mock_session, 1)
     fields = [
         PdfTemplateFieldDTO(
             id=None,
@@ -260,7 +260,7 @@ async def test_validate_employer_exists_rejects_unknown_id() -> None:
     mock_session = AsyncMock()
     mock_session.execute.return_value = _mock_result(all=[])
 
-    repo = SqlAlchemyTemplateRepository(mock_session)
+    repo = SqlAlchemyTemplateRepository(mock_session, 1)
 
     with pytest.raises(PayrollValidationError, match="999"):
         await repo._validate_employer_exists(999)  # noqa: SLF001
@@ -279,7 +279,7 @@ async def test_create_template_commits_and_rereads() -> None:
         _mock_result(all=[_employer_name_row()]),  # get_template's employer lookup
     ]
 
-    repo = SqlAlchemyTemplateRepository(mock_session)
+    repo = SqlAlchemyTemplateRepository(mock_session, 1)
     created = await repo.create_template(_dto())
 
     mock_session.add.assert_called_once()
@@ -294,7 +294,7 @@ async def test_create_template_rejects_unknown_employer_id_before_any_write() ->
     mock_session.add = MagicMock()
     mock_session.execute.return_value = _mock_result(all=[])
 
-    repo = SqlAlchemyTemplateRepository(mock_session)
+    repo = SqlAlchemyTemplateRepository(mock_session, 1)
 
     with pytest.raises(PayrollValidationError):
         await repo.create_template(_dto())
@@ -320,7 +320,7 @@ async def test_create_template_translates_integrity_error() -> None:
     ]
     mock_session.commit.side_effect = IntegrityError("INSERT", {}, Exception("dup"))
 
-    repo = SqlAlchemyTemplateRepository(mock_session)
+    repo = SqlAlchemyTemplateRepository(mock_session, 1)
 
     with pytest.raises(PayrollValidationError):
         await repo.create_template(_dto())
@@ -334,7 +334,7 @@ async def test_update_template_not_found_returns_none() -> None:
     mock_session = AsyncMock()
     mock_session.execute.return_value = _mock_result(scalar_one_or_none=None)
 
-    repo = SqlAlchemyTemplateRepository(mock_session)
+    repo = SqlAlchemyTemplateRepository(mock_session, 1)
     updated = await repo.update_template("does-not-exist", _dto())
 
     assert updated is None
@@ -375,7 +375,7 @@ async def test_update_template_replaces_fields_in_place() -> None:
         fields=new_fields,
     )
 
-    repo = SqlAlchemyTemplateRepository(mock_session)
+    repo = SqlAlchemyTemplateRepository(mock_session, 1)
     await repo.update_template("acme-v1", updated_dto)
 
     assert existing.fields[0].pdf_label_pattern == "(?i)^SUELDO\\s*BASE$"
@@ -388,7 +388,7 @@ async def test_deactivate_template_not_found_returns_none() -> None:
     mock_session = AsyncMock()
     mock_session.execute.return_value = _mock_result(scalar_one_or_none=None)
 
-    repo = SqlAlchemyTemplateRepository(mock_session)
+    repo = SqlAlchemyTemplateRepository(mock_session, 1)
     result = await repo.deactivate_template("does-not-exist")
 
     assert result is None
@@ -406,7 +406,7 @@ async def test_deactivate_template_flips_is_active() -> None:
         _mock_result(all=[_employer_name_row()]),  # get_template's employer lookup
     ]
 
-    repo = SqlAlchemyTemplateRepository(mock_session)
+    repo = SqlAlchemyTemplateRepository(mock_session, 1)
     await repo.deactivate_template("acme-v1")
 
     assert existing.is_active is False

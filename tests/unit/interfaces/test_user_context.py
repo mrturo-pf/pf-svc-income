@@ -3,7 +3,7 @@
 import pytest
 from fastapi import Request, Response
 
-from payroll.interfaces.api.user_context import current_user_id, enforce_user_context
+from payroll.interfaces.api.user_context import enforce_user_context
 
 
 def _request(path: str, headers: dict[str, str] | None = None) -> Request:
@@ -28,19 +28,6 @@ def _request(path: str, headers: dict[str, str] | None = None) -> Request:
 async def _next(_request: Request) -> Response:
     """Return a successful downstream response."""
     return Response(status_code=204)
-
-
-def test_current_user_id_rejects_missing_and_malformed_context() -> None:
-    """Malformed context never becomes a trusted numeric user ID."""
-    assert current_user_id(None) is None
-    assert (
-        current_user_id(type("Request", (), {"headers": {"X-PF-User-ID": "bad"}})())
-        is None
-    )
-    assert (
-        current_user_id(type("Request", (), {"headers": {"X-PF-User-ID": "42"}})())
-        == 42
-    )
 
 
 @pytest.mark.asyncio

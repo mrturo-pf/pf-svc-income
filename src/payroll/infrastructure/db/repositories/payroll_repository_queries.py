@@ -66,8 +66,11 @@ class SqlAlchemyPayrollQueryRepository(SqlAlchemyPayrollRepositoryBase):
     ) -> date:
         """Return the earliest contract start for an employer."""
         result = await self._session.execute(
-            select(func.min(EmploymentContractModel.started_at)).where(
-                EmploymentContractModel.employer_id == employer_id
+            self._owned(
+                select(func.min(EmploymentContractModel.started_at)).where(
+                    EmploymentContractModel.employer_id == employer_id
+                ),
+                EmploymentContractModel,
             )
         )
         return result.scalar_one_or_none() or fallback
@@ -77,14 +80,15 @@ class SqlAlchemyPayrollQueryRepository(SqlAlchemyPayrollRepositoryBase):
     ) -> EmploymentContractDTO:
         """Return the single contract effective on a payroll payment date."""
         result = await self._session.execute(
-            select(EmploymentContractModel)
-            .where(
-                EmploymentContractModel.employer_id == employer_id,
-                EmploymentContractModel.started_at <= payment_date,
-                (EmploymentContractModel.ended_at.is_(None))
-                | (EmploymentContractModel.ended_at >= payment_date),
-            )
-            .order_by(
+            self._owned(
+                select(EmploymentContractModel).where(
+                    EmploymentContractModel.employer_id == employer_id,
+                    EmploymentContractModel.started_at <= payment_date,
+                    (EmploymentContractModel.ended_at.is_(None))
+                    | (EmploymentContractModel.ended_at >= payment_date),
+                ),
+                EmploymentContractModel,
+            ).order_by(
                 EmploymentContractModel.started_at.desc(),
                 EmploymentContractModel.id.desc(),
             )
@@ -284,8 +288,11 @@ class SqlAlchemyPayrollQueryRepository(SqlAlchemyPayrollRepositoryBase):
         if not employer_ids:
             return {}
         result = await self._session.execute(
-            select(EmployerModel.id, EmployerModel.name).where(
-                EmployerModel.id.in_(employer_ids)
+            self._owned(
+                select(EmployerModel.id, EmployerModel.name).where(
+                    EmployerModel.id.in_(employer_ids)
+                ),
+                EmployerModel,
             )
         )
         return {row[0]: row[1] for row in result.all()}
@@ -451,6 +458,7 @@ class SqlAlchemyPayrollQueryRepository(SqlAlchemyPayrollRepositoryBase):
                     PayrollItemModel.concept_id == PayrollConceptModel.id,
                 )
                 .where(PayrollItemModel.period_id.in_(period_ids))
+                .where(PayrollItemModel.user_id == self._current_user_id)
                 .where(
                     PayrollConceptModel.code.in_(
                         ("SALARY_BASE", HEALTH_ADDITIONAL_CONCEPT_CODE)
@@ -857,6 +865,7 @@ class SqlAlchemyPayrollQueryRepository(SqlAlchemyPayrollRepositoryBase):
                 PayrollItemModel.concept_id == PayrollConceptModel.id,
             )
             .where(PayrollItemModel.period_id.in_(period_ids))
+            .where(PayrollItemModel.user_id == self._current_user_id)
             .where(
                 PayrollConceptModel.code.in_(
                     ("SALARY_BASE", HEALTH_ADDITIONAL_CONCEPT_CODE)
@@ -978,9 +987,12 @@ class SqlAlchemyPayrollQueryRepository(SqlAlchemyPayrollRepositoryBase):
         period, employer = period_row
 
         health_plan_ids_result = await self._session.execute(
-            select(PayrollPeriodHealthPlanModel.health_plan_id)
-            .where(PayrollPeriodHealthPlanModel.period_id == period.id)
-            .order_by(PayrollPeriodHealthPlanModel.health_plan_id.asc())
+            self._owned(
+                select(PayrollPeriodHealthPlanModel.health_plan_id).where(
+                    PayrollPeriodHealthPlanModel.period_id == period.id
+                ),
+                PayrollPeriodHealthPlanModel,
+            ).order_by(PayrollPeriodHealthPlanModel.health_plan_id.asc())
         )
         health_plan_ids = tuple(
             int(plan_id) for plan_id in health_plan_ids_result.scalars().all()
@@ -990,25 +1002,30 @@ class SqlAlchemyPayrollQueryRepository(SqlAlchemyPayrollRepositoryBase):
         health_institution_is_active = None
         if primary_health_plan_id is not None:
             health_institution_result = await self._session.execute(
-                select(HealthInstitutionModel.is_active)
-                .join(
+                self._owned(
+                    select(HealthInstitutionModel.is_active)
+                    .join(
+                        HealthPlanModel,
+                        HealthPlanModel.institution_id == HealthInstitutionModel.id,
+                    )
+                    .where(HealthPlanModel.id == primary_health_plan_id),
                     HealthPlanModel,
-                    HealthPlanModel.institution_id == HealthInstitutionModel.id,
                 )
-                .where(HealthPlanModel.id == primary_health_plan_id)
             )
             health_institution_is_active = (
                 health_institution_result.scalar_one_or_none()
             )
 
         items_result = await self._session.execute(
-            select(PayrollItemModel, PayrollConceptModel)
-            .join(
-                PayrollConceptModel,
-                PayrollItemModel.concept_id == PayrollConceptModel.id,
-            )
-            .where(PayrollItemModel.period_id == period.id)
-            .order_by(PayrollConceptModel.kind, PayrollConceptModel.code)
+            self._owned(
+                select(PayrollItemModel, PayrollConceptModel)
+                .join(
+                    PayrollConceptModel,
+                    PayrollItemModel.concept_id == PayrollConceptModel.id,
+                )
+                .where(PayrollItemModel.period_id == period.id),
+                PayrollItemModel,
+            ).order_by(PayrollConceptModel.kind, PayrollConceptModel.code)
         )
         items = [
             PayrollItemDetailDTO(

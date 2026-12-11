@@ -15,6 +15,7 @@ from payroll.infrastructure.db.models.reference_data import (
 from payroll.infrastructure.db.models.payroll import (
     PayrollComplementaryInsuranceModel,
 )
+from payroll.infrastructure.db.repositories.ownership import require_user_id
 
 
 def _map_plan_model_to_domain(
@@ -36,9 +37,10 @@ def _map_plan_model_to_domain(
 class SqlAlchemyComplementaryInsuranceRepository:
     """Provide SQLAlchemy complementary insurance repository."""
 
-    def __init__(self, session: AsyncSession) -> None:
-        """Initialize the instance."""
+    def __init__(self, session: AsyncSession, current_user_id: int) -> None:
+        """Initialize the instance for one authenticated user."""
         self._session = session
+        self._current_user_id = require_user_id(current_user_id)
 
     async def get_vigent_plans(
         self, reference_date: date
@@ -59,6 +61,7 @@ class SqlAlchemyComplementaryInsuranceRepository:
             .join(ComplementaryInsuranceProviderModel)
             .where(
                 and_(
+                    ComplementaryInsurancePlanModel.user_id == self._current_user_id,
                     ComplementaryInsurancePlanModel.valid_from <= reference_date,
                     (ComplementaryInsurancePlanModel.valid_to.is_(None))
                     | (ComplementaryInsurancePlanModel.valid_to >= reference_date),
@@ -79,7 +82,8 @@ class SqlAlchemyComplementaryInsuranceRepository:
         """
         result = await self._session.execute(
             select(ComplementaryInsurancePlanModel).where(
-                ComplementaryInsurancePlanModel.id == plan_id
+                ComplementaryInsurancePlanModel.id == plan_id,
+                ComplementaryInsurancePlanModel.user_id == self._current_user_id,
             )
         )
         row = result.scalar_one_or_none()
@@ -99,6 +103,8 @@ class SqlAlchemyComplementaryInsuranceRepository:
             existing = await self._session.execute(
                 select(PayrollComplementaryInsuranceModel).where(
                     and_(
+                        PayrollComplementaryInsuranceModel.user_id
+                        == self._current_user_id,
                         PayrollComplementaryInsuranceModel.period_id == period_id,
                         PayrollComplementaryInsuranceModel.complementary_insurance_plan_id
                         == plan_id,
@@ -108,6 +114,7 @@ class SqlAlchemyComplementaryInsuranceRepository:
             if existing.scalar_one_or_none() is None:
                 self._session.add(
                     PayrollComplementaryInsuranceModel(
+                        user_id=self._current_user_id,
                         period_id=period_id,
                         complementary_insurance_plan_id=plan_id,
                     )
@@ -131,7 +138,11 @@ class SqlAlchemyComplementaryInsuranceRepository:
                 ComplementaryInsurancePlanModel.id
                 == PayrollComplementaryInsuranceModel.complementary_insurance_plan_id,
             )
-            .where(PayrollComplementaryInsuranceModel.period_id == period_id)
+            .where(
+                PayrollComplementaryInsuranceModel.period_id == period_id,
+                PayrollComplementaryInsuranceModel.user_id == self._current_user_id,
+                ComplementaryInsurancePlanModel.user_id == self._current_user_id,
+            )
             .order_by(ComplementaryInsurancePlanModel.id)
         )
         return [_map_plan_model_to_domain(row) for row in result.scalars().all()]
