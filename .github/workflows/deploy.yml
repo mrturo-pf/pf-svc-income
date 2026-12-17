@@ -105,7 +105,7 @@ permissions:
 jobs:
   deploy:
     name: Validation
-    uses: mrturo-pf/pf-svc-common/.github/workflows/deploy-reusable.yml@ee1d36c174574e3d0c71f5817c43152a0c20e493
+    uses: mrturo-pf/pf-svc-common/.github/workflows/deploy-reusable.yml@3272b322455be0546ee1778b85481dce3b720640
     with:
       repo_name: pf-svc-income
       # Injects the PF_SVC_INCOME_DATABASE_URL secret into the app as PF_SVC_INCOME_DATABASE_URL.
@@ -122,4 +122,5 @@ jobs:
       # deployer's health-check target.
       smoke_url: ''
       smoke_requires_auth: true
+      trivy_ignorefile: .trivyignore
     secrets: inherit
