@@ -122,4 +122,5 @@ jobs:
       # deployer's health-check target.
       smoke_url: ''
       smoke_requires_auth: true
+      trivy_ignorefile: .trivyignore
     secrets: inherit
