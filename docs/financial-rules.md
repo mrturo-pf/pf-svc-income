@@ -335,7 +335,7 @@ Status: TEMPLATE, entries empty
 - Implemented in: `src/payroll/domain/tax_calculator.py` `ChileanTaxCalculator.income_tax`; `src/payroll/application/use_cases/compute_income_tax.py` (computes the taxable base and its UTM amount before the bracket lookup, duplicating the calculator: a second location of the tax-base computation); table `REF_TAX_BRCKT` (owned by `pf-svc-reference`, read through its HTTP API only); `pf-svc-reference` routes `GET /income-tax-brackets`, `GET /income-tax-brackets/list`, `POST /income-tax-brackets/refresh` (see its `docs/api.md`)
 - Seed or table rows: `pf-db` `db/03_seed_test.sql` (test seed only), `INSERT INTO "REF_TAX_BRCKT"`; production rows are owned by `pf-svc-reference`
 - Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
-- Notes: The taxable base is computed in two places (calculator and use case); the owner confirms both follow the same rule. Production bracket derivation in `pf-svc-reference`: `src/rates/infrastructure/rate_providers/official_providers.py` derives the UTM value from the CLP limit of the first bracket and an exempt-limit constant (`_MONTHLY_EXEMPT_LIMIT_UTM`), then converts the limits and rebates of the other brackets with its own quantize helper (`_quantize_bracket_utm`, literal quantum `_BRACKET_UTM_QUANT`); the owner states the source of that constant and the quantum. `pf-svc-reference` `src/rates/domain/income_tax_bracket.py` validates the bounds of the marginal rate on each bracket (the code comment states the accepted range).
+- Notes: The taxable base is computed in two places (calculator and use case); the owner confirms both follow the same rule. Production bracket derivation in `pf-svc-reference`: `src/rates/infrastructure/rate_providers/official_providers.py` derives the UTM value from the CLP limit of the first bracket and an exempt-limit constant (`_MONTHLY_EXEMPT_LIMIT_UTM`), then converts the limits and rebates of the other brackets with its own quantize helper (`_quantize_bracket_utm`, literal quantum `_BRACKET_UTM_QUANT`); the owner states the source of that constant and the quantum. `pf-svc-reference` `src/rates/domain/income_tax_bracket.py` validates the bounds of the marginal rate on each bracket (the code comment states the accepted range). DRAFT (agent-read from the official source, to be confirmed by the owner): the SII page UTM, UTA, IPC 2026 lists UTM 72.802 for December 2026 and 69.751 for January 2026, the UTM values derived in the first batch from the exempt limit of each month of the income tax table (divided by 13.5, a constant the SII UTM page does not state); source https://www.sii.cl/valores_y_fechas/utm/utm2026.htm.
 
 ### Tax-deductible concepts
 
@@ -639,39 +639,39 @@ Status: TEMPLATE, entries empty
 
 - Concept: Daily rate values per currency or unit code
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): index (classification by an agent, to be confirmed by the owner)
-- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): DRAFT (agent-read from the official source, to be confirmed by the owner): the SII UF page shows daily UF values with two decimals (samples as printed: 1 January 2026 39.731,79; 31 January 2026 39.706,07; 1 December 2026 41.446,78; 31 December 2026 41.678,50); the SII UTM page shows monthly UTM and UTA values, said by its intro to be expressed in pesos (UTM January 2026 69.751 and December 2026 72.802; the page defines the UTA as the UTM multiplied by 12, printed 837.012 and 873.624). The row key is for the owner to state. Other currencies were not read.
 - Unit: TO BE FILLED BY THE OWNER
-- Validity (from / to): TO BE FILLED BY THE OWNER
+- Validity (from / to): DRAFT (agent-read from the official source, to be confirmed by the owner): the UF page lists daily values from 1 January to 31 December 2026 and the UTM page lists the months of 2026.
 - Quantum: TO BE FILLED BY THE OWNER
 - Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
 - Rounding mode used by the code today (as read, to be confirmed): not applicable (no quantize call); to be confirmed
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
 - Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
 - Cap or threshold base: TO BE FILLED BY THE OWNER
-- Official source (name and kind): TO BE FILLED BY THE OWNER
-- Source URL or reference: TO BE FILLED BY THE OWNER
+- Official source (name and kind): DRAFT (agent-read from the official source, to be confirmed by the owner): Servicio de Impuestos Internos (SII), pages UF 2026 and UTM, UTA, IPC 2026; the UF page does not define the UF, does not say who sets it and states no legal basis; the UTM page only expands the acronym and states no legal basis or setter; another candidate source for the UF, the Banco Central, was not read (its page returned no content and its methodology PDF was unreadable).
+- Source URL or reference: DRAFT (agent-read from the official source, to be confirmed by the owner): https://www.sii.cl/valores_y_fechas/uf/uf2026.htm and https://www.sii.cl/valores_y_fechas/utm/utm2026.htm
 - Last verified (date): TO BE FILLED BY THE OWNER
 - Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
 - Implemented in: table `REF_RATE_VALUE` (owned by `pf-svc-reference`, read through its HTTP API only); `pf-svc-reference` routes `GET /exchange-rates`, `GET /exchange-rates/value`, `POST /exchange-rates/values`, `POST /exchange-rates/refresh` (see its `docs/api.md`); nearest-prior-date fallback in `pf-svc-reference`: `src/rates/application/use_cases/get_exchange_rate_value.py`, `src/rates/application/use_cases/export_exchange_rates_csv.py`, the shared helper `lookup_nearest_prior_cached_value` in `src/rates/application/use_cases/_bulk_rate_resolution_shared.py`, and `src/rates/infrastructure/db/repositories/market_data_repository.py`
 - Seed or table rows: `pf-db` `db/03_seed_test.sql` (test seed only), `INSERT INTO "REF_RATE_VALUE"`
 - Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
-- Notes: Date basis: when no value exists for the requested date, the code falls back to a prior date within a bounded lookback window (constant in `pf-svc-reference` `src/rates/shared/constants.py`). The owner states whether this fallback is a rule, the date basis and the window.
+- Notes: Date basis: when no value exists for the requested date, the code falls back to a prior date within a bounded lookback window (constant in `pf-svc-reference` `src/rates/shared/constants.py`). The owner states whether this fallback is a rule, the date basis and the window. DRAFT (agent-read from the official source, to be confirmed by the owner): the SII UTM page values match the UTM implied by the exempt limit of the SII monthly income tax table (72.802 for December 2026, 69.751 for January 2026); the UF page has no footnote and no definition.
 
 ### Economic indices
 
 - Concept: Monthly economic index values
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): index (classification by an agent, to be confirmed by the owner)
-- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): DRAFT (agent-read from the official source, to be confirmed by the owner): the SII page UTM, UTA, IPC 2026 shows the consumer price index (IPC) monthly as a value in points (the page says the INE recalculated it on annual base 2023=100 from January 2024) and as monthly, accumulated and twelve-month percentage variations; January 2026: 109,71 points, 0,4 monthly, 0,4 accumulated, 2,8 twelve-month; the December 2026 cells are blank on the page. Only the January and December rows were reported to the drafter; the other months are on the page. Which indices the registry must cover is for the owner to state.
 - Unit: TO BE FILLED BY THE OWNER
-- Validity (from / to): TO BE FILLED BY THE OWNER
+- Validity (from / to): DRAFT (agent-read from the official source, to be confirmed by the owner): monthly values for the months of 2026 as published; the December 2026 row is empty on the page.
 - Quantum: TO BE FILLED BY THE OWNER
 - Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
 - Rounding mode used by the code today (as read, to be confirmed): not applicable (no quantize call); to be confirmed
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
 - Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
 - Cap or threshold base: TO BE FILLED BY THE OWNER
-- Official source (name and kind): TO BE FILLED BY THE OWNER
-- Source URL or reference: TO BE FILLED BY THE OWNER
+- Official source (name and kind): DRAFT (agent-read from the official source, to be confirmed by the owner): Servicio de Impuestos Internos (SII) page UTM, UTA, IPC 2026, which says the monthly variation is the one officially published by the Instituto Nacional de Estadisticas (INE) and that the INE recalculated the IPC (footnotes 3 and 6); the INE site itself was not read.
+- Source URL or reference: DRAFT (agent-read from the official source, to be confirmed by the owner): https://www.sii.cl/valores_y_fechas/utm/utm2026.htm (the page points to ine.cl for the series from December 2009)
 - Last verified (date): TO BE FILLED BY THE OWNER
 - Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
 - Implemented in: table `REF_ECON_INDEX` (owned by `pf-svc-reference`, read through its HTTP API only); `pf-svc-reference` routes `GET /economic-indices`, `GET /economic-indices/value`, `POST /economic-indices/values`, `POST /economic-indices/refresh` (see its `docs/api.md`)
