@@ -1,0 +1,846 @@
+# Financial rules registry (pf-svc-income)
+
+Status: TEMPLATE, not populated. This registry is NOT yet a reference: until each entry has an owner-supplied value, official source and last-verified date, pf-agt-finance-reviewer cannot return VERIFIED for the rules it lists.
+
+## Scope and how to use this registry
+
+- Purpose: an independent reference that code and seeds are compared against on value, unit, validity period and rounding.
+- The owner maintains this registry. Agents never fill values, validity periods, sources or verification dates.
+- Every field that needs owner input reads literally `TO BE FILLED BY THE OWNER`. The owner picks the official source for each rule.
+- A reviewer verdict means "consistent with this registry as of its last-verified date", not "correct under the law".
+- Each entry lists only where the rule is implemented (path and symbol, or table and column). No value is recorded in any location description.
+- Pre-filled `Kind` and `Unit` are classifications by an agent, to be confirmed by the owner. A pre-filled `Unit` appears only where the code or documentation location already names it, labelled `as used by the code (to be confirmed by the owner)`.
+- The field `Rounding mode used by the code today` records only what an agent read: where `quantize` is called without a mode, the code relies on the implicit default of the decimal context, to be confirmed. The expected mode is the owner's.
+- A seed labelled `real or production-like seed, NOT production evidence` shows where such rows live; it is not owner confirmation.
+- Related paths (not linked, because they are outside this repository): `.agents/shared/domain-triggers.md` and `.agents/roles/pf-agt-finance-reviewer.md` in `pf-base`.
+- A location marked `location to be confirmed` could not be verified when this template was written.
+- Each group starts with a status line so that an empty section cannot be mistaken for a reference.
+- Notes of the form `no quantize call located` describe the code as of the last reading and are not evidence. The lists in this file are candidates and do not state completeness: a rule that is absent from this registry cannot be VERIFIED.
+- The `Unit` field should also state the conversion direction where the rule converts (CLP to UF, UF to CLP, and so on); the owner adds it there or in `Notes`.
+
+Per-rule template (every entry below uses these fields, in this order):
+
+- Concept
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period)
+- Value (single value, or table or series: the owner states the row set and its key)
+- Unit
+- Validity (from / to)
+- Quantum
+- Rounding mode (expected, owner)
+- Rounding mode used by the code today (as read, to be confirmed)
+- Rounding point in the chain (where the rule rounds relative to sums: owner states)
+- Date basis (which date selects the row or the UF/UTM value: owner states)
+- Cap or threshold base
+- Official source (name and kind)
+- Source URL or reference
+- Last verified (date)
+- Production source (code, seed, or reference API; owner confirms)
+- Implemented in
+- Seed or table rows
+- Production evidence (owner-confirmed, date)
+- Notes
+
+## Contributions and caps
+
+Status: TEMPLATE, entries empty
+
+### Monthly contribution cap rows
+
+- Concept: Monthly contribution cap per cap type
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): cap (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: as used by the code (to be confirmed by the owner): UF (column `value_uf`)
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): no quantize call located for this rule; to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/payroll/domain/contribution_calculator.py` `ContributionCalculator._capped_base`; table `INC_CNTRB_CAP` (columns `cap_type`, `valid_from`, `valid_to`, `value_uf`); ORM model `ContributionCapModel` in `src/payroll/infrastructure/db/models/reference_data.py`; check script `pf-db` `db/checks/contribution_caps.sql`
+- Seed or table rows: `pf-db` `db/02_seed_base.sql`, `INSERT INTO "INC_CNTRB_CAP"` (the only source of cap rows, per the comment in that file)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: `pf-db` `db/checks/contribution_caps.sql` holds a SECOND COPY of the cap rows (an expected list typed separately from the seed), so the seed and the check script can disagree. The owner confirms which one is authoritative.
+
+### Contribution cap per cap type
+
+- Concept: Cap type selection: one cap type shared by pension and health, and one cap type for unemployment
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): cap (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: as used by the code (to be confirmed by the owner): UF
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): no quantize call located for this rule; to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `ContributionCapType` in `src/payroll/infrastructure/db/models/reference_data.py` (cap types `pension_health` and `unemployment`, the same two values as the enum `contribution_cap_type` in the schema DDL of `pf-db`); `src/payroll/domain/contribution_calculator.py` `ContributionCalculator.pension` and `ContributionCalculator.health` (one cap passed in), `ContributionCalculator.unemployment` (separate cap through `_capped_base`); selection of `context.cap` and `context.unemployment_cap` in `src/payroll/application/services/contribution_computation.py` `ContributionComputationService`
+- Seed or table rows: `pf-db` `db/02_seed_base.sql`, `INSERT INTO "INC_CNTRB_CAP"`
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The code has two cap types: `pension_health`, shared by pension and health, and `unemployment`. The owner decides whether this split is a rule and states the cap per contribution.
+
+### Cap converted to CLP
+
+- Concept: Cap in CLP derived from the cap row and the UF value
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): cap (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: as used by the code (to be confirmed by the owner): CLP
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/payroll/domain/contribution_calculator.py` `ContributionCalculator._capped_base` (`cap_clp`, quantized with `quantize_clp`)
+- Seed or table rows: none (no seed or table rows; the computation lives in code)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The UF value date rule is in the section Periods, rates and indices.
+
+### Mandatory pension rate per institution
+
+- Concept: Mandatory pension contribution rate of each pension institution
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): rate (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: as used by the code (to be confirmed by the owner): fraction
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: table `INC_PENS_INST` column `mandatory_rate`; ORM column default for `mandatory_rate` in `PensionInstitutionModel` in `src/payroll/infrastructure/db/models/reference_data.py` (a second location of the rate); `src/payroll/domain/contribution_calculator.py` `ContributionCalculator.pension`
+- Seed or table rows: `pf-db` `db/02_seed_base.sql`, `INSERT INTO "INC_PENS_INST"`
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The ORM column default is a code-side value of the rate; the owner states whether it is a rule or only a fallback.
+
+### Mandatory health rate per institution
+
+- Concept: Mandatory health contribution rate of each health institution
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): rate (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: as used by the code (to be confirmed by the owner): fraction
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: table `INC_HLTH_INST` column `mandatory_rate`; ORM column default for `mandatory_rate` in `HealthInstitutionModel` in `src/payroll/infrastructure/db/models/reference_data.py` (a second location of the rate); `src/payroll/domain/contribution_calculator.py` `ContributionCalculator.health`
+- Seed or table rows: `pf-db` `db/02_seed_base.sql`, `INSERT INTO "INC_HLTH_INST"`
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The ORM column default is a code-side value of the rate; the owner states whether it is a rule or only a fallback.
+
+### Additional pension rate per plan
+
+- Concept: Additional pension contribution rate of a pension plan
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): rate (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: as used by the code (to be confirmed by the owner): fraction
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: table `INC_PENS_PLAN` column `additional_rate`; ORM column default for `additional_rate` in `PensionPlanModel` in `src/payroll/infrastructure/db/models/reference_data.py` (a second location of the rate); `src/payroll/domain/contribution_calculator.py` `ContributionCalculator.pension`
+- Seed or table rows: `pf-db` `db/03_seed_test.sql` (test seed only), `INSERT INTO "INC_PENS_PLAN"`; `pf-db` `db/04_seed_real.sql` (real or production-like seed, NOT production evidence), `INSERT INTO "INC_PENS_PLAN"` (column `additional_rate`)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: Plans are per-user data; the seed rows are not production evidence.
+
+### Contracted health plan price
+
+- Concept: Contracted price of a health plan
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): plan (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: as used by the code (to be confirmed by the owner): UF (column `contracted_uf`)
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: table `INC_HLTH_PLAN` column `contracted_uf`; ORM column default for `contracted_uf` in `HealthPlanModel` in `src/payroll/infrastructure/db/models/reference_data.py`; `src/payroll/domain/contribution_calculator.py` `ContributionCalculator.health`; `src/payroll/domain/health_plan_proration.py` `prorated_contracted_uf`
+- Seed or table rows: `pf-db` `db/03_seed_test.sql` (test seed only), `INSERT INTO "INC_HLTH_PLAN"`; `pf-db` `db/04_seed_real.sql` (real or production-like seed, NOT production evidence), `INSERT INTO "INC_HLTH_PLAN"` (column `contracted_uf`)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: Plans are per-user data; the seed rows are not production evidence.
+
+### Isapre additional amount rule
+
+- Concept: Additional health amount applies only when the contracted plan costs more than the legal base
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: as used by the code (to be confirmed by the owner): CLP
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/payroll/domain/contribution_calculator.py` `ContributionCalculator.health` (branch on the Isapre institution kind and a positive contracted amount); `src/payroll/domain/health_plan_proration.py` `prorated_additional_amount_clp` (excess of the contracted amount over the base, floored at zero per sub-period)
+- Seed or table rows: none (no seed or table rows; the computation lives in code)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The owner decides whether this is a rule and states how the excess is defined and prorated. The additional amount is quantized after proration; the owner states where rounding applies.
+
+### Base contribution computation
+
+- Concept: Computation of the base on which pension contributions are calculated
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: TO BE FILLED BY THE OWNER
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): no quantize call located for this rule; to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/payroll/domain/contribution_calculator.py` `ContributionCalculator.pension_base`
+- Seed or table rows: none (no seed or table rows; the computation lives in code)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The owner decides whether this is a rule and, if so, how to describe it.
+
+### Unemployment-insurance employee and employer rates
+
+- Concept: Unemployment-insurance rates for employee and employer
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): rate (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: as used by the code (to be confirmed by the owner): fraction
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/payroll/domain/contribution_calculator.py` `ContributionCalculator.unemployment` (rates hard-coded as literals in the method, selected by a branch)
+- Seed or table rows: none (no seed or table rows; the literals live in code)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The owner decides whether this is a rule. The branch that selects each rate has its own entry.
+
+### Unemployment rate branch by contract kind
+
+- Concept: Unemployment rates selected by employment contract kind
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: TO BE FILLED BY THE OWNER
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/payroll/domain/contribution_calculator.py` `ContributionCalculator.unemployment` (branches on `EmploymentContractKind`: indefinite and fixed-term; any other kind raises `UnsupportedEmploymentContractKindError`); contract kind data in table `INC_EMP_CONT` column `is_indefinite`
+- Seed or table rows: `pf-db` `db/04_seed_real.sql` (real or production-like seed, NOT production evidence), `INSERT INTO "INC_EMP_CONT"` (column `is_indefinite`)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The owner decides whether this is a rule and states the contract kinds and the treatment of each.
+
+### Complementary-insurance cost
+
+- Concept: Cost of a complementary-insurance plan
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): plan (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: TO BE FILLED BY THE OWNER
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/payroll/domain/complementary_insurance.py` `calculate_complementary_insurance_cost` (branches on the plan cost type: fixed in CLP, fixed in UF, variable percentage); table `INC_COMP_PLAN` columns `cost_type`, `cost_value`; ORM model `ComplementaryInsurancePlanModel` in `src/payroll/infrastructure/db/models/reference_data.py`
+- Seed or table rows: `pf-db` `db/03_seed_test.sql` (test seed only), `INSERT INTO "INC_COMP_PLAN"`; `pf-db` `db/04_seed_real.sql` (real or production-like seed, NOT production evidence), `INSERT INTO "INC_COMP_PLAN"`
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: Rounding mode not passed explicitly. The function quantizes with literal quanta, not through `quantizers.py`: a literal quantum in the code at `calculate_complementary_insurance_cost` in the fixed-UF branch and another in the percentage branch; the owner states the quantum of each.
+
+## Tax brackets
+
+Status: TEMPLATE, entries empty
+
+### Income tax brackets
+
+- Concept: Income tax brackets applied to the taxable base
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): bracket (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: as used by the code (to be confirmed by the owner): UTM
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/payroll/domain/tax_calculator.py` `ChileanTaxCalculator.income_tax`; `src/payroll/application/use_cases/compute_income_tax.py` (computes the taxable base and its UTM amount before the bracket lookup, duplicating the calculator: a second location of the tax-base computation); table `REF_TAX_BRCKT` (owned by `pf-svc-reference`, read through its HTTP API only); `pf-svc-reference` routes `GET /income-tax-brackets`, `GET /income-tax-brackets/list`, `POST /income-tax-brackets/refresh` (see its `docs/api.md`)
+- Seed or table rows: `pf-db` `db/03_seed_test.sql` (test seed only), `INSERT INTO "REF_TAX_BRCKT"`; production rows are owned by `pf-svc-reference`
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The taxable base is computed in two places (calculator and use case); the owner confirms both follow the same rule. Production bracket derivation in `pf-svc-reference`: `src/rates/infrastructure/rate_providers/official_providers.py` derives the UTM value from the CLP limit of the first bracket and an exempt-limit constant (`_MONTHLY_EXEMPT_LIMIT_UTM`), then converts the limits and rebates of the other brackets with its own quantize helper (`_quantize_bracket_utm`, literal quantum `_BRACKET_UTM_QUANT`); the owner states the source of that constant and the quantum. `pf-svc-reference` `src/rates/domain/income_tax_bracket.py` validates the bounds of the marginal rate on each bracket (the code comment states the accepted range).
+
+### Tax-deductible concepts
+
+- Concept: Payroll concepts deducted from the taxable base
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: TO BE FILLED BY THE OWNER
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): no quantize call located for this rule; to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/payroll/shared/constants.py` `INCOME_TAX_DEDUCTIBLE_CONCEPT_CODES` (built from `MANDATORY_DECLARED_CONTRIBUTION_CONCEPT_CODES` and `UNEMPLOYMENT_INSURANCE_CONCEPT_CODE`); also used in `src/payroll/infrastructure/db/repositories/payroll_repository_commands.py` `_get_deductible_amount_clp`
+- Seed or table rows: none (no seed or table rows; the set lives in code)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The owner decides the kind and whether the set of concepts is a rule.
+
+### Payroll concept taxability
+
+- Concept: Which payroll concepts count as taxable income
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: TO BE FILLED BY THE OWNER
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): no quantize call located for this rule; to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: table `INC_PAY_CONCEPT` column `is_taxable`; ORM column default for `is_taxable` in `PayrollConceptModel` in `src/payroll/infrastructure/db/models/reference_data.py`; `src/payroll/infrastructure/db/repositories/payroll_repository_commands.py` `_get_taxable_income_clp` (sums income concepts flagged taxable)
+- Seed or table rows: `pf-db` `db/02_seed_base.sql`, `INSERT INTO "INC_PAY_CONCEPT"` (column `is_taxable`)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The owner decides whether the taxable flag per concept is a rule and states the source for each concept.
+
+## Employer and insurance plans
+
+Status: TEMPLATE, entries empty
+
+### Pension institutions
+
+- Concept: Catalog of pension institutions
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): catalog (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: TO BE FILLED BY THE OWNER
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): not applicable (no quantize call); to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: table `INC_PENS_INST` (columns `code`, `name`, `mandatory_rate`, `is_active`)
+- Seed or table rows: `pf-db` `db/02_seed_base.sql`, `INSERT INTO "INC_PENS_INST"`
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The rate column is covered by the entry Mandatory pension rate per institution.
+
+### Health institutions
+
+- Concept: Catalog of health institutions
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): catalog (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: TO BE FILLED BY THE OWNER
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): not applicable (no quantize call); to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: table `INC_HLTH_INST` (columns `code`, `name`, `kind`, `mandatory_rate`, `is_active`)
+- Seed or table rows: `pf-db` `db/02_seed_base.sql`, `INSERT INTO "INC_HLTH_INST"`
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The rate column is covered by the entry Mandatory health rate per institution.
+
+### Complementary-insurance providers and plans
+
+- Concept: Catalog of complementary-insurance providers and plan types
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): catalog (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: TO BE FILLED BY THE OWNER
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): not applicable (no quantize call); to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: tables `INC_COMP_PROV` and `INC_COMP_PLAN`
+- Seed or table rows: `pf-db` `db/03_seed_test.sql` (test seed only), `INSERT INTO "INC_COMP_PROV"` and `INSERT INTO "INC_COMP_PLAN"`; `pf-db` `db/04_seed_real.sql` (real or production-like seed, NOT production evidence), `INSERT INTO "INC_COMP_PROV"` and `INSERT INTO "INC_COMP_PLAN"`
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The cost computation is covered by the entry Complementary-insurance cost.
+
+### Contribution ratio threshold
+
+- Concept: Threshold on the ratio of a declared contribution to gross income
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: as used by the code (to be confirmed by the owner): percent
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): not applicable (no quantize call); to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/payroll/application/services/complementary_insurance_validation.py` `ComplementaryInsuranceValidationService._validate_deduction_chain` (literal in the ratio comparison)
+- Seed or table rows: none (no seed or table rows; the literal lives in code)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The owner decides whether this is a rule or a tolerance.
+
+## Rounding, tolerances and units
+
+Status: TEMPLATE, entries empty
+
+### CLP quantum
+
+- Concept: Quantum used for CLP amounts
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): rounding (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: as used by the code (to be confirmed by the owner): CLP
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/income/domain/quantizers.py` `quantize_clp` (literal quantum in the code at constant `_CLP_QUANT`); `pf-svc-reference` `src/rates/domain/quantizers.py` `quantize_clp` (a second location, constant `_CLP_QUANT`); `src/payroll/interfaces/api/routes/payroll.py` `_to_money_int` (a caller of `quantize_clp`, then `int`); `to_integral_value()` is called only in the `MoneyCLP` serializer of that module (JSON serialization), a separate place
+- Seed or table rows: none (no seed or table rows; the quantum lives in code)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The quantize calls pass no explicit rounding mode, so the owner states the expected mode. `src/payroll/domain/quantizers.py` only re-exports these functions. `_to_money_int` goes through `quantize_clp`; the `MoneyCLP` serializer calls `to_integral_value()` instead, with no explicit mode. Unconfirmed: a code comment next to the serializer names a rounding mode; the effective default of the decimal context was not confirmed. The owner states the expected mode for each place.
+
+### UTM quantum
+
+- Concept: Quantum used for UTM amounts
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): rounding (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: as used by the code (to be confirmed by the owner): UTM
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/income/domain/quantizers.py` `quantize_utm` (constant `_UTM_QUANT`); `pf-svc-reference` `src/rates/domain/quantizers.py` `quantize_utm` (a second location, constant `_UTM_QUANT`)
+- Seed or table rows: none (no seed or table rows; the quantum lives in code)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The quantize calls pass no explicit rounding mode, so the owner states the expected mode.
+
+### Percent quantum
+
+- Concept: Quantum used for percent amounts
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): rounding (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: as used by the code (to be confirmed by the owner): percent
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/income/domain/quantizers.py` `quantize_percent` (constant `_PERCENT_QUANT`)
+- Seed or table rows: none (no seed or table rows; the quantum lives in code)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The quantize calls pass no explicit rounding mode, so the owner states the expected mode.
+
+### Currency quantum
+
+- Concept: Quantum used for generic currency amounts
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): rounding (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: TO BE FILLED BY THE OWNER
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/income/domain/quantizers.py` `quantize_currency_amount` (constant `_CURRENCY_QUANT`)
+- Seed or table rows: none (no seed or table rows; the quantum lives in code)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The quantize calls pass no explicit rounding mode, so the owner states the expected mode.
+
+### Reconciliation tolerance
+
+- Concept: Tolerance when comparing declared and calculated totals
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): tolerance (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: as used by the code (to be confirmed by the owner): CLP (constant name `RECONCILIATION_TOLERANCE_CLP`)
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): not applicable (no quantize call); to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/payroll/shared/constants.py` `RECONCILIATION_TOLERANCE_CLP`; used in `src/payroll/application/services/complementary_insurance_validation.py` `ComplementaryInsuranceValidationService.validate`, in `src/payroll/application/services/contribution_computation.py` (`_exceeds_tolerance`), in `src/payroll/application/dto.py` (default of `tolerance_clp` in the complementary-insurance audit DTO) and in `src/payroll/infrastructure/db/repositories/payroll_repository_shared.py` (net-pay reconciliation message)
+- Seed or table rows: none (no seed or table rows; the constant lives in code)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The code comment on the constant ties its figure to the investigation of one period and states that every reconciliation check sharing the constant becomes less sensitive. The owner decides whether one shared tolerance is the rule or a tolerance per check applies.
+
+### Net-pay tolerance
+
+- Concept: Tolerance when comparing calculated and declared net pay
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): tolerance (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: TO BE FILLED BY THE OWNER
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): not applicable (no quantize call); to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/payroll/application/services/complementary_insurance_validation.py` `ComplementaryInsuranceValidationService._validate_deduction_chain` (literal in the net-pay comparison); `src/payroll/infrastructure/db/repositories/payroll_repository_shared.py` (a second net-pay comparison through `net_pay_difference_clp` against `RECONCILIATION_TOLERANCE_CLP`)
+- Seed or table rows: none (no seed or table rows; the literal lives in code)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: Rule or tolerance? The owner decides. One comparison uses a literal inside the validation service and the other uses the named constant `RECONCILIATION_TOLERANCE_CLP`; whether the two coincide is not stated here, and the owner states which applies.
+
+### Rate units
+
+- Concept: Catalog of rate units
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): catalog (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: TO BE FILLED BY THE OWNER
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): not applicable (no quantize call); to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: table `REF_RATE_UNIT` (columns `code`, `name`, `is_fiat`, `unit_kind`); documented in `docs/database.md`
+- Seed or table rows: `pf-db` `db/02_seed_base.sql`, `INSERT INTO "REF_RATE_UNIT"`
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: none
+
+## Periods, rates and indices
+
+Status: TEMPLATE, entries empty
+
+### Exchange and unit rate values
+
+- Concept: Daily rate values per currency or unit code
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): index (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: TO BE FILLED BY THE OWNER
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): not applicable (no quantize call); to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: table `REF_RATE_VALUE` (owned by `pf-svc-reference`, read through its HTTP API only); `pf-svc-reference` routes `GET /exchange-rates`, `GET /exchange-rates/value`, `POST /exchange-rates/values`, `POST /exchange-rates/refresh` (see its `docs/api.md`); nearest-prior-date fallback in `pf-svc-reference`: `src/rates/application/use_cases/get_exchange_rate_value.py`, `src/rates/application/use_cases/export_exchange_rates_csv.py`, the shared helper `lookup_nearest_prior_cached_value` in `src/rates/application/use_cases/_bulk_rate_resolution_shared.py`, and `src/rates/infrastructure/db/repositories/market_data_repository.py`
+- Seed or table rows: `pf-db` `db/03_seed_test.sql` (test seed only), `INSERT INTO "REF_RATE_VALUE"`
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: Date basis: when no value exists for the requested date, the code falls back to a prior date within a bounded lookback window (constant in `pf-svc-reference` `src/rates/shared/constants.py`). The owner states whether this fallback is a rule, the date basis and the window.
+
+### Economic indices
+
+- Concept: Monthly economic index values
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): index (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: TO BE FILLED BY THE OWNER
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): not applicable (no quantize call); to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: table `REF_ECON_INDEX` (owned by `pf-svc-reference`, read through its HTTP API only); `pf-svc-reference` routes `GET /economic-indices`, `GET /economic-indices/value`, `POST /economic-indices/values`, `POST /economic-indices/refresh` (see its `docs/api.md`)
+- Seed or table rows: `pf-db` `db/03_seed_test.sql` (test seed only), `INSERT INTO "REF_ECON_INDEX"`
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: none
+
+### Deflation
+
+- Concept: Deflation of an amount using an economic index
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): index (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: TO BE FILLED BY THE OWNER
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/income/domain/deflation.py` `DeflationCalculator.deflate_amount` (quantizes through `quantize_clp`); `src/payroll/domain/deflation.py` re-exports it
+- Seed or table rows: none (no seed or table rows; the computation lives in code)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: Rounding mode not passed explicitly: the rounding happens once, after the multiplication and division.
+
+### UF date rule
+
+- Concept: Which date's UF value applies to payroll contribution calculations
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): period (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: as used by the code (to be confirmed by the owner): UF
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): no quantize call located for this rule; to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/payroll/application/services/exchange_rates.py` `resolve_month_end_uf_exchange_rate` (resolves the UF rate for the last day of the month of the payment date through `last_day_of_month` in `src/payroll/shared/dates.py`; it accepts a caller-supplied `provided_value` that, when present, is returned by `resolve_required_exchange_rate` instead of the date rule); callers: `src/payroll/application/services/contribution_computation.py` `ContributionComputationService` (cap and plan pricing both receive that value) and `src/payroll/application/use_cases/compute_unemployment_insurance.py`; documented in `docs/payroll-workflow.md`, section "Import format", the bullet on UF-valued contribution calculations
+- Seed or table rows: none (no seed or table rows)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The documentation says the last day of the remuneration month; the code uses the last day of the month of the payment date (`last_day_of_month` of the payment date). These coincide only when the payment falls in the remuneration month. The owner decides which is the rule. A caller-supplied value overrides the date rule (see Implemented in).
+
+### Day proration basis
+
+- Concept: Basis for prorating health plan amounts by days
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): period (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: TO BE FILLED BY THE OWNER
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): no quantize call located for this rule; to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/payroll/domain/health_plan_proration.py` `prorated_contracted_uf`, `prorated_additional_amount_clp`
+- Seed or table rows: none (no seed or table rows; the computation lives in code)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: A rule that needs an entry: the owner states the proration basis.
+
+### Worked-days salary normalization basis
+
+- Concept: Normalization of worked days to a fixed day basis
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): period (classification by an agent, to be confirmed by the owner)
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: TO BE FILLED BY THE OWNER
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): no quantize call located for this rule; to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/payroll/interfaces/api/routes/payroll.py` `_compute_increase` and `_compute_net_pay_clp_today` (salary base divided by worked days, scaled to the fixed day basis); `src/payroll/infrastructure/db/repositories/payroll_repository_shared.py` (projection of gross income to the fixed day basis when worked days are fewer than the basis)
+- Seed or table rows: none (no seed or table rows; the computation lives in code)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The owner decides whether this is a rule and states the basis. The same normalization appears in more than one place.
+
+### Net-increase and projection computation
+
+- Concept: Projection of predicted net pay and the net increase step
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: TO BE FILLED BY THE OWNER
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/payroll/infrastructure/db/repositories/payroll_repository_shared.py` (constant `_NET_INC_QUANT`, constant `_NO_INCREASE_PCT`, `PredictedNetPayBaseline` construction, and the step that scales the scalable portion by the monthly ratio and quantizes the increase with `quantize_percent`)
+- Seed or table rows: none (no seed or table rows; the computation lives in code)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: Rounding mode not passed explicitly: the net-increase quantum is a literal constant in this module, not from `quantizers.py`. The owner decides whether the no-increase percent and the monthly ratio are rules. The same module extrapolates the cycle ratio of the IPC index (`_extrapolate_cycle_ratio`, `_apply_ipc_step`): from a trailing window of IPC values it derives a monthly ratio and raises it to a power set by the employer increase frequency and the months elapsed since the last increase; the owner decides whether the window, the exponent and the multiplication of the real ratio are rules.
+
+### Percent-change computations
+
+- Concept: Percentage variation of salary base against the preceding period
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: as used by the code (to be confirmed by the owner): percent
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/payroll/interfaces/api/routes/payroll.py` `_compute_increase` (quantized with `quantize_percent`) and `_compute_net_pay_clp_today` (quantized with `quantize_clp`)
+- Seed or table rows: none (no seed or table rows; the computation lives in code)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: Rounding mode not passed explicitly. The owner decides whether this is a rule or a display computation.
+
+### Complementary-insurance variance percentage
+
+- Concept: Variance percentage between calculated and declared complementary-insurance totals
+- Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Unit: as used by the code (to be confirmed by the owner): percent
+- Validity (from / to): TO BE FILLED BY THE OWNER
+- Quantum: TO BE FILLED BY THE OWNER
+- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
+- Rounding mode used by the code today (as read, to be confirmed): not applicable (formatted for display, no quantize call); to be confirmed
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
+- Cap or threshold base: TO BE FILLED BY THE OWNER
+- Official source (name and kind): TO BE FILLED BY THE OWNER
+- Source URL or reference: TO BE FILLED BY THE OWNER
+- Last verified (date): TO BE FILLED BY THE OWNER
+- Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
+- Implemented in: `src/payroll/application/services/complementary_insurance_validation.py` `ComplementaryInsuranceValidationService._build_cost_discrepancy_warnings` (variance percentage in the warning text, formatted with a literal format)
+- Seed or table rows: none (no seed or table rows; the computation lives in code)
+- Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
+- Notes: The owner decides whether this is a rule or only message text.
+
+## Rules not yet covered
+
+Status: TEMPLATE, entries empty
+
+Candidates found in the code that were not turned into an entry, each with its location and why. The owner may add more:
+
+- `src/payroll/infrastructure/db/repositories/payroll_repository_shared.py` `_convert_to_currency` (quantizes with `quantize_currency_amount` after dividing a CLP amount by a rate): a currency conversion; the owner decides whether it is a unit conversion rule and which quantum applies.
+- `src/payroll/infrastructure/db/repositories/payroll_repository_commands.py` quantize calls: none located in this file when read by an agent (location to be confirmed); its sums by concept are covered by the entries Payroll concept taxability and Tax-deductible concepts.
+- `src/payroll/infrastructure/importers/xlsx_importer.py` `expected_net_pay_clp` accumulation in the net-pay validation (sums income and subtracts discounts per concept map) and its exact-equality check: an import validation with no tolerance; the owner decides whether it is a rule.
+- `src/payroll/interfaces/api/routes/payroll.py` `MoneyCLP` serializer (calls `to_integral_value()`) and `_to_money_int` (calls `quantize_clp`): two separate serialization places for CLP amounts; noted under CLP quantum, listed here because they are presentation rules, not computations. The owner decides each separately.
+- `src/payroll/infrastructure/importers/xlsx_importer.py` (two checks that compare a value with its `to_integral_value()` to reject non-integral amounts): import validation, not rounding; the owner decides whether it is a rule.
+- Migrations of `pf-db` alembic versions that seed financial data were not scanned (to be done by the owner or a later review).
+- `pf-db` `db/04_seed_real.sql` (real or production-like seed, NOT production evidence), `INSERT INTO "INC_EMPLOYER"`: employer rows (per-user data); no financial rule identified, listed for the owner.
+- `pf-db` `db/04_seed_real.sql` (real or production-like seed, NOT production evidence), `INSERT INTO "INC_PAY_PDF_TEMPLATE"` and `INSERT INTO "INC_PAY_PDF_TEMPLATE_FIELD"`: PDF import templates; no financial rule identified.
