@@ -44,6 +44,9 @@ Per-rule template (every entry below uses these fields, in this order):
 
 Status: TEMPLATE, entries empty
 
+<!-- The per-entry field lists repeat by design (registry template); excluded from the jscpd duplication check. -->
+<!-- jscpd:ignore-start -->
+
 ### Monthly contribution cap rows
 
 - Concept: Monthly contribution cap per cap type
@@ -829,6 +832,8 @@ Status: TEMPLATE, entries empty
 - Seed or table rows: none (no seed or table rows; the computation lives in code)
 - Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
 - Notes: The owner decides whether this is a rule or only message text.
+
+<!-- jscpd:ignore-end -->
 
 ## Rules not yet covered
 
