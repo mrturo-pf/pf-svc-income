@@ -481,12 +481,12 @@ Status: TEMPLATE, entries empty
 
 - Concept: Quantum used for CLP amounts
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): rounding (classification by an agent, to be confirmed by the owner)
-- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): OWNER DECISION 2026-12-30 (proposed by an agent from the code and accepted by the owner; not checked against an official source): whole pesos, quantum 1
 - Unit: as used by the code (to be confirmed by the owner): CLP
 - Validity (from / to): TO BE FILLED BY THE OWNER
-- Quantum: TO BE FILLED BY THE OWNER
-- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
-- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Quantum: OWNER DECISION 2026-12-30 (proposed by an agent from the code and accepted by the owner; not checked against an official source): 1 (whole pesos)
+- Rounding mode (expected, owner): OWNER DECISION 2026-12-30 (proposed by an agent from the code and accepted by the owner; not checked against an official source): round half up (decimal ROUND_HALF_UP, half away from zero); to be checked against a real payslip with a .5 case.
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, which is half to even (agent reading; a search of the repository found no change of the decimal context and no rounding mode passed to a quantize call; to be confirmed by the owner)
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
 - Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
 - Cap or threshold base: TO BE FILLED BY THE OWNER
@@ -497,18 +497,18 @@ Status: TEMPLATE, entries empty
 - Implemented in: `src/income/domain/quantizers.py` `quantize_clp` (literal quantum in the code at constant `_CLP_QUANT`); `pf-svc-reference` `src/rates/domain/quantizers.py` `quantize_clp` (a second location, constant `_CLP_QUANT`); `src/payroll/interfaces/api/routes/payroll.py` `_to_money_int` (a caller of `quantize_clp`, then `int`); `to_integral_value()` is called only in the `MoneyCLP` serializer of that module (JSON serialization), a separate place
 - Seed or table rows: none (no seed or table rows; the quantum lives in code)
 - Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
-- Notes: The quantize calls pass no explicit rounding mode, so the owner states the expected mode. `src/payroll/domain/quantizers.py` only re-exports these functions. `_to_money_int` goes through `quantize_clp`; the `MoneyCLP` serializer calls `to_integral_value()` instead, with no explicit mode. Unconfirmed: a code comment next to the serializer names a rounding mode; the effective default of the decimal context was not confirmed. The owner states the expected mode for each place.
+- Notes: The quantize calls pass no explicit rounding mode, so the owner states the expected mode. `src/payroll/domain/quantizers.py` only re-exports these functions. `_to_money_int` goes through `quantize_clp`; the `MoneyCLP` serializer calls `to_integral_value()` instead, with no explicit mode. Unconfirmed: a code comment next to the serializer names a rounding mode; the effective default of the decimal context was not confirmed. The owner states the expected mode for each place. OPEN for the owner: the same CLP quantum exists in `pf-svc-reference`; which location governs is undecided. Agent reading of the code, not an owner decision (to be confirmed): the code rounds at each step, not only at the end: the capped base in CLP is rounded before it is multiplied by the rate (`src/payroll/domain/contribution_calculator.py`), and the income tax rounds the taxable base in UTM, the tax in UTM and the tax in CLP (`src/payroll/domain/tax_calculator.py`). The owner states the rounding point.
 
 ### UTM quantum
 
 - Concept: Quantum used for UTM amounts
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): rounding (classification by an agent, to be confirmed by the owner)
-- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): OWNER DECISION 2026-12-30 (proposed by an agent from the code and accepted by the owner; not checked against an official source): six decimals of UTM, applied to the taxable base converted to UTM before the bracket lookup and to the tax in UTM after the rebate
 - Unit: as used by the code (to be confirmed by the owner): UTM
 - Validity (from / to): TO BE FILLED BY THE OWNER
-- Quantum: TO BE FILLED BY THE OWNER
-- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
-- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Quantum: OWNER DECISION 2026-12-30 (proposed by an agent from the code and accepted by the owner; not checked against an official source): 0.000001 (six decimals)
+- Rounding mode (expected, owner): OWNER DECISION 2026-12-30 (proposed by an agent from the code and accepted by the owner; not checked against an official source): round half up (decimal ROUND_HALF_UP, half away from zero); to be checked against a real payslip with a .5 case.
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, which is half to even (agent reading; a search of the repository found no change of the decimal context and no rounding mode passed to a quantize call; to be confirmed by the owner)
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
 - Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
 - Cap or threshold base: TO BE FILLED BY THE OWNER
@@ -519,18 +519,18 @@ Status: TEMPLATE, entries empty
 - Implemented in: `src/income/domain/quantizers.py` `quantize_utm` (constant `_UTM_QUANT`); `pf-svc-reference` `src/rates/domain/quantizers.py` `quantize_utm` (a second location, constant `_UTM_QUANT`)
 - Seed or table rows: none (no seed or table rows; the quantum lives in code)
 - Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
-- Notes: The quantize calls pass no explicit rounding mode, so the owner states the expected mode.
+- Notes: The quantize calls pass no explicit rounding mode, so the owner states the expected mode. Agent reading of the code, not an owner decision (to be confirmed): the code rounds at each step, not only at the end: the capped base in CLP is rounded before it is multiplied by the rate (`src/payroll/domain/contribution_calculator.py`), and the income tax rounds the taxable base in UTM, the tax in UTM and the tax in CLP (`src/payroll/domain/tax_calculator.py`). The owner states the rounding point.
 
 ### Percent quantum
 
 - Concept: Quantum used for percent amounts
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): rounding (classification by an agent, to be confirmed by the owner)
-- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): OWNER DECISION 2026-12-30 (proposed by an agent from the code and accepted by the owner; not checked against an official source): two decimals, used for the percent change computations
 - Unit: as used by the code (to be confirmed by the owner): percent
 - Validity (from / to): TO BE FILLED BY THE OWNER
-- Quantum: TO BE FILLED BY THE OWNER
-- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
-- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Quantum: OWNER DECISION 2026-12-30 (proposed by an agent from the code and accepted by the owner; not checked against an official source): 0.01 (two decimals)
+- Rounding mode (expected, owner): OWNER DECISION 2026-12-30 (proposed by an agent from the code and accepted by the owner; not checked against an official source): round half up (decimal ROUND_HALF_UP, half away from zero); to be checked against a real payslip with a .5 case.
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, which is half to even (agent reading; a search of the repository found no change of the decimal context and no rounding mode passed to a quantize call; to be confirmed by the owner)
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
 - Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
 - Cap or threshold base: TO BE FILLED BY THE OWNER
@@ -547,12 +547,12 @@ Status: TEMPLATE, entries empty
 
 - Concept: Quantum used for generic currency amounts
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): rounding (classification by an agent, to be confirmed by the owner)
-- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): OWNER DECISION 2026-12-30 (proposed by an agent from the code and accepted by the owner; not checked against an official source): two decimals for non-CLP currency and index amounts
 - Unit: TO BE FILLED BY THE OWNER
 - Validity (from / to): TO BE FILLED BY THE OWNER
-- Quantum: TO BE FILLED BY THE OWNER
-- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
-- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
+- Quantum: OWNER DECISION 2026-12-30 (proposed by an agent from the code and accepted by the owner; not checked against an official source): 0.01 (two decimals)
+- Rounding mode (expected, owner): OWNER DECISION 2026-12-30 (proposed by an agent from the code and accepted by the owner; not checked against an official source): round half up (decimal ROUND_HALF_UP, half away from zero); to be checked against a real payslip with a .5 case.
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, which is half to even (agent reading; a search of the repository found no change of the decimal context and no rounding mode passed to a quantize call; to be confirmed by the owner)
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
 - Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
 - Cap or threshold base: TO BE FILLED BY THE OWNER
@@ -563,13 +563,13 @@ Status: TEMPLATE, entries empty
 - Implemented in: `src/income/domain/quantizers.py` `quantize_currency_amount` (constant `_CURRENCY_QUANT`)
 - Seed or table rows: none (no seed or table rows; the quantum lives in code)
 - Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
-- Notes: The quantize calls pass no explicit rounding mode, so the owner states the expected mode.
+- Notes: The quantize calls pass no explicit rounding mode, so the owner states the expected mode. OPEN for the owner: the complementary-insurance percent-of-salary cost is quantized to two decimals while the CLP quantum is whole pesos; whether that result is in pesos was not checked. Agent finding: other literals also round amounts: `src/payroll/domain/complementary_insurance.py` quantizes a fixed-UF cost to whole units and a percent-of-salary cost to two decimals, and `payroll_repository_shared.py` has a separate quantum of 0.01 on CLP amounts; none is the named quantum.
 
 ### Reconciliation tolerance
 
 - Concept: Tolerance when comparing declared and calculated totals
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): tolerance (classification by an agent, to be confirmed by the owner)
-- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): OWNER DECISION 2026-12-30 (proposed by an agent from the code and accepted by the owner; not checked against an official source): 150 CLP (the compared amounts are in CLP, a difference of exactly 150 is accepted), one shared constant for the comparison of declared and calculated pension base, pension additional, health base, health additional in UF, the complementary-insurance total, and the net-pay warning of the payroll repository.
 - Unit: as used by the code (to be confirmed by the owner): CLP (constant name `RECONCILIATION_TOLERANCE_CLP`)
 - Validity (from / to): TO BE FILLED BY THE OWNER
 - Quantum: TO BE FILLED BY THE OWNER
@@ -585,13 +585,13 @@ Status: TEMPLATE, entries empty
 - Implemented in: `src/payroll/shared/constants.py` `RECONCILIATION_TOLERANCE_CLP`; used in `src/payroll/application/services/complementary_insurance_validation.py` `ComplementaryInsuranceValidationService.validate`, in `src/payroll/application/services/contribution_computation.py` (`_exceeds_tolerance`), in `src/payroll/application/dto.py` (default of `tolerance_clp` in the complementary-insurance audit DTO) and in `src/payroll/infrastructure/db/repositories/payroll_repository_shared.py` (net-pay reconciliation message)
 - Seed or table rows: none (no seed or table rows; the constant lives in code)
 - Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
-- Notes: The code comment on the constant ties its figure to the investigation of one period and states that every reconciliation check sharing the constant becomes less sensitive. The owner decides whether one shared tolerance is the rule or a tolerance per check applies.
+- Notes: The code comment on the constant ties its figure to the investigation of one period and states that every reconciliation check sharing the constant becomes less sensitive. The owner decides whether one shared tolerance is the rule or a tolerance per check applies. OWNER DECISION 2026-12-30 (proposed by an agent from the code and accepted by the owner; not checked against an official source): the figure 150 keeps two causes under one constant (rounding noise and one known unexplained period gap, see the code comment); accepted as is, and the owner may later split it.
 
 ### Net-pay tolerance
 
 - Concept: Tolerance when comparing calculated and declared net pay
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): tolerance (classification by an agent, to be confirmed by the owner)
-- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): OWNER DECISION 2026-12-30 (proposed by an agent from the code and accepted by the owner; not checked against an official source): 150 CLP for the net-pay warning of the payroll repository (named constant); a difference of exactly 150 is accepted.
 - Unit: TO BE FILLED BY THE OWNER
 - Validity (from / to): TO BE FILLED BY THE OWNER
 - Quantum: TO BE FILLED BY THE OWNER
@@ -607,7 +607,7 @@ Status: TEMPLATE, entries empty
 - Implemented in: `src/payroll/application/services/complementary_insurance_validation.py` `ComplementaryInsuranceValidationService._validate_deduction_chain` (literal in the net-pay comparison); `src/payroll/infrastructure/db/repositories/payroll_repository_shared.py` (a second net-pay comparison through `net_pay_difference_clp` against `RECONCILIATION_TOLERANCE_CLP`)
 - Seed or table rows: none (no seed or table rows; the literal lives in code)
 - Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
-- Notes: Rule or tolerance? The owner decides. One comparison uses a literal inside the validation service and the other uses the named constant `RECONCILIATION_TOLERANCE_CLP`; whether the two coincide is not stated here, and the owner states which applies.
+- Notes: Rule or tolerance? The owner decides. One comparison uses a literal inside the validation service and the other uses the named constant `RECONCILIATION_TOLERANCE_CLP`; whether the two coincide is not stated here, and the owner states which applies. OPEN for the owner: whether 1 CLP (deduction chain) and 150 CLP (net-pay warning) are both intended, or one tolerance applies. Agent finding, NOT part of the owner decision: the complementary-insurance deduction chain compares calculated and declared net pay with a literal of 1 CLP (a difference above 1 is reported), a second, stricter tolerance.
 
 ### Rate units
 
@@ -686,10 +686,10 @@ Status: TEMPLATE, entries empty
 - Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
 - Unit: TO BE FILLED BY THE OWNER
 - Validity (from / to): TO BE FILLED BY THE OWNER
-- Quantum: TO BE FILLED BY THE OWNER
-- Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
-- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
-- Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
+- Quantum: OWNER DECISION 2026-12-30 (proposed by an agent from the code and accepted by the owner; not checked against an official source): 1 (whole pesos, through the CLP quantum)
+- Rounding mode (expected, owner): OWNER DECISION 2026-12-30 (proposed by an agent from the code and accepted by the owner; not checked against an official source): round half up (decimal ROUND_HALF_UP, half away from zero); to be checked against a real payslip with a .5 case.
+- Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, which is half to even (agent reading; a search of the repository found no change of the decimal context and no rounding mode passed to a quantize call; to be confirmed by the owner)
+- Rounding point in the chain (where the rule rounds relative to sums: owner states): OWNER DECISION 2026-12-30 (proposed by an agent from the code and accepted by the owner; not checked against an official source): once, after multiplying by the target index and dividing by the source index, to whole pesos (as the code does today).
 - Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
 - Cap or threshold base: TO BE FILLED BY THE OWNER
 - Official source (name and kind): TO BE FILLED BY THE OWNER
