@@ -5,7 +5,7 @@ Status: TEMPLATE, not populated. This registry is NOT yet a reference: until eac
 ## Scope and how to use this registry
 
 - Purpose: an independent reference that code and seeds are compared against on value, unit, validity period and rounding.
-- The owner maintains this registry. Agents never fill values, validity periods, sources or verification dates.
+- The owner maintains this registry. Agents never fill values, validity periods, sources or verification dates. Exception, on the explicit request of the owner on 2026-12-30: an agent may enter a labelled draft read from an official page (the label starts with `DRAFT (agent-read from the official source, to be confirmed by the owner)`). A draft is not owner-confirmed: the field counts as unfilled until the owner removes the label, and only the owner sets `Last verified`.
 - Every field that needs owner input reads literally `TO BE FILLED BY THE OWNER`. The owner picks the official source for each rule.
 - A reviewer verdict means "consistent with this registry as of its last-verified date", not "correct under the law".
 - Each entry lists only where the rule is implemented (path and symbol, or table and column). No value is recorded in any location description.
@@ -51,39 +51,39 @@ Status: TEMPLATE, entries empty
 
 - Concept: Monthly contribution cap per cap type
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): cap (classification by an agent, to be confirmed by the owner)
-- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): DRAFT (agent-read from the official source, to be confirmed by the owner): 2026: pension_health cap 90.0 UF (2025: 87.8 UF); unemployment cap 135.2 UF (2025: 131.9 UF). Row key: cap type and year. Only 2026 and 2025 are covered; rows for earlier years are not sourced.
 - Unit: as used by the code (to be confirmed by the owner): UF (column `value_uf`)
-- Validity (from / to): TO BE FILLED BY THE OWNER
+- Validity (from / to): DRAFT (agent-read from the official source, to be confirmed by the owner): the 2026 values apply from the contributions for February 2026 remunerations and the page says they hold for the whole of 2026; the page does not state which cap applies to January 2026 remunerations, and the 2025 values are given only as the previous year, without dates.
 - Quantum: TO BE FILLED BY THE OWNER
 - Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
 - Rounding mode used by the code today (as read, to be confirmed): no quantize call located for this rule; to be confirmed
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
 - Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
-- Cap or threshold base: TO BE FILLED BY THE OWNER
-- Official source (name and kind): TO BE FILLED BY THE OWNER
-- Source URL or reference: TO BE FILLED BY THE OWNER
+- Cap or threshold base: DRAFT (agent-read from the official source, to be confirmed by the owner): monthly taxable remuneration (the SP release speaks of the taxable caps, topes imponibles; the owner confirms the exact base).
+- Official source (name and kind): DRAFT (agent-read from the official source, to be confirmed by the owner): Superintendencia de Pensiones (SP), regulator press release titled as the definitive taxable caps for 2026, dated 10 February 2026 (cites article 16 of Decreto Ley 3.500 for pensions and health and article 6 of Ley 19.728 for unemployment insurance)
+- Source URL or reference: DRAFT (agent-read from the official source, to be confirmed by the owner): https://www71.spensiones.cl/portal/institucional/594/w3-article-16921.html
 - Last verified (date): TO BE FILLED BY THE OWNER
 - Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
 - Implemented in: `src/payroll/domain/contribution_calculator.py` `ContributionCalculator._capped_base`; table `INC_CNTRB_CAP` (columns `cap_type`, `valid_from`, `valid_to`, `value_uf`); ORM model `ContributionCapModel` in `src/payroll/infrastructure/db/models/reference_data.py`; check script `pf-db` `db/checks/contribution_caps.sql`
 - Seed or table rows: `pf-db` `db/02_seed_base.sql`, `INSERT INTO "INC_CNTRB_CAP"` (the only source of cap rows, per the comment in that file)
 - Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
-- Notes: `pf-db` `db/checks/contribution_caps.sql` holds a SECOND COPY of the cap rows (an expected list typed separately from the seed), so the seed and the check script can disagree. The owner confirms which one is authoritative.
+- Notes: `pf-db` `db/checks/contribution_caps.sql` holds a SECOND COPY of the cap rows (an expected list typed separately from the seed), so the seed and the check script can disagree. The owner confirms which one is authoritative. Draft addition: the SP page says the caps are adjusted every year when the Real Remuneration Index (INE) shows a positive change between November of the year before last and November of the previous year (2.5 percent for 2026), and kept unchanged when the change is negative. A web search summary (not read as a page) suggested a different January 2026 unemployment figure; the page read does not mention one, and the owner checks whether a January figure applies.
 
 ### Contribution cap per cap type
 
 - Concept: Cap type selection: one cap type shared by pension and health, and one cap type for unemployment
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): cap (classification by an agent, to be confirmed by the owner)
-- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): DRAFT (agent-read from the official source, to be confirmed by the owner): two caps: one shared by pensions, health and work-accident insurance (90.0 UF in 2026) and one for unemployment insurance (135.2 UF in 2026), per the SP release.
 - Unit: as used by the code (to be confirmed by the owner): UF
-- Validity (from / to): TO BE FILLED BY THE OWNER
+- Validity (from / to): DRAFT (agent-read from the official source, to be confirmed by the owner): the 2026 values apply from the contributions for February 2026 remunerations and the page says they hold for the whole of 2026; the page does not state which cap applies to January 2026 remunerations, and the 2025 values are given only as the previous year, without dates.
 - Quantum: TO BE FILLED BY THE OWNER
 - Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
 - Rounding mode used by the code today (as read, to be confirmed): no quantize call located for this rule; to be confirmed
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
 - Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
-- Cap or threshold base: TO BE FILLED BY THE OWNER
-- Official source (name and kind): TO BE FILLED BY THE OWNER
-- Source URL or reference: TO BE FILLED BY THE OWNER
+- Cap or threshold base: DRAFT (agent-read from the official source, to be confirmed by the owner): monthly taxable remuneration (the SP release speaks of the taxable caps, topes imponibles; the owner confirms the exact base).
+- Official source (name and kind): DRAFT (agent-read from the official source, to be confirmed by the owner): Superintendencia de Pensiones (SP), regulator press release titled as the definitive taxable caps for 2026, dated 10 February 2026 (cites article 16 of Decreto Ley 3.500 for pensions and health and article 6 of Ley 19.728 for unemployment insurance)
+- Source URL or reference: DRAFT (agent-read from the official source, to be confirmed by the owner): https://www71.spensiones.cl/portal/institucional/594/w3-article-16921.html
 - Last verified (date): TO BE FILLED BY THE OWNER
 - Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
 - Implemented in: `ContributionCapType` in `src/payroll/infrastructure/db/models/reference_data.py` (cap types `pension_health` and `unemployment`, the same two values as the enum `contribution_cap_type` in the schema DDL of `pf-db`); `src/payroll/domain/contribution_calculator.py` `ContributionCalculator.pension` and `ContributionCalculator.health` (one cap passed in), `ContributionCalculator.unemployment` (separate cap through `_capped_base`); selection of `context.cap` and `context.unemployment_cap` in `src/payroll/application/services/contribution_computation.py` `ContributionComputationService`
@@ -249,17 +249,17 @@ Status: TEMPLATE, entries empty
 
 - Concept: Unemployment-insurance rates for employee and employer
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): rate (classification by an agent, to be confirmed by the owner)
-- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): DRAFT (agent-read from the official source, to be confirmed by the owner): indefinite contract: worker 0.6 percent (to the individual account), employer 2.4 percent (1.6 percent individual account plus 0.8 percent solidarity fund); fixed-term or per-work contract: employer 3.0 percent (2.8 percent individual account plus 0.2 percent solidarity fund), the page states no worker share; domestic-service contract: employer 3.0 percent (2.2 percent plus 0.8 percent) and a further 1.11 percent to the severance savings account, the page states no worker share. On the 11-year rule the page says only that, after that period, the reader (the page is addressed to employers; the payer reading is an agent inference) must keep paying 0.8 percent of taxable income to the solidarity fund while the contract is in force; the page says nothing explicit about the individual-account part. The employer totals are sums of the components listed on the page, computed by an agent; the page gives percentages and the code stores fractions.
 - Unit: as used by the code (to be confirmed by the owner): fraction
-- Validity (from / to): TO BE FILLED BY THE OWNER
+- Validity (from / to): DRAFT (agent-read from the official source, to be confirmed by the owner): the page names 2026 for the cap and gives no date for the rates; no end date stated.
 - Quantum: TO BE FILLED BY THE OWNER
 - Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
 - Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
 - Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
-- Cap or threshold base: TO BE FILLED BY THE OWNER
-- Official source (name and kind): TO BE FILLED BY THE OWNER
-- Source URL or reference: TO BE FILLED BY THE OWNER
+- Cap or threshold base: DRAFT (agent-read from the official source, to be confirmed by the owner): monthly taxable remuneration up to 135.2 UF in 2026 (page wording).
+- Official source (name and kind): DRAFT (agent-read from the official source, to be confirmed by the owner): AFC Chile (Sociedad Administradora de Fondos de Cesantia de Chile), employer information page; the administrator of the unemployment insurance, not the law text: the page cites no article
+- Source URL or reference: DRAFT (agent-read from the official source, to be confirmed by the owner): https://www.afc.cl/empleadores/esta-formando-una-empresa/cotizaciones-cuanto-y-como-debo-pagar/
 - Last verified (date): TO BE FILLED BY THE OWNER
 - Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
 - Implemented in: `src/payroll/domain/contribution_calculator.py` `ContributionCalculator.unemployment` (rates hard-coded as literals in the method, selected by a branch)
@@ -271,17 +271,17 @@ Status: TEMPLATE, entries empty
 
 - Concept: Unemployment rates selected by employment contract kind
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): TO BE FILLED BY THE OWNER
-- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): DRAFT (agent-read from the official source, to be confirmed by the owner): key: contract kind. Indefinite: worker 0.6, employer 2.4 percent. Fixed-term or per-work: employer 3.0 percent, worker share not stated by the page. The page also lists a domestic-service kind, which the code does not handle.
 - Unit: TO BE FILLED BY THE OWNER
-- Validity (from / to): TO BE FILLED BY THE OWNER
+- Validity (from / to): DRAFT (agent-read from the official source, to be confirmed by the owner): same as the unemployment-insurance entry: 2026 named for the cap, rates undated.
 - Quantum: TO BE FILLED BY THE OWNER
 - Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
 - Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
 - Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
 - Cap or threshold base: TO BE FILLED BY THE OWNER
-- Official source (name and kind): TO BE FILLED BY THE OWNER
-- Source URL or reference: TO BE FILLED BY THE OWNER
+- Official source (name and kind): DRAFT (agent-read from the official source, to be confirmed by the owner): AFC Chile (Sociedad Administradora de Fondos de Cesantia de Chile), employer information page; the administrator of the unemployment insurance, not the law text: the page cites no article
+- Source URL or reference: DRAFT (agent-read from the official source, to be confirmed by the owner): https://www.afc.cl/empleadores/esta-formando-una-empresa/cotizaciones-cuanto-y-como-debo-pagar/
 - Last verified (date): TO BE FILLED BY THE OWNER
 - Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
 - Implemented in: `src/payroll/domain/contribution_calculator.py` `ContributionCalculator.unemployment` (branches on `EmploymentContractKind`: indefinite and fixed-term; any other kind raises `UnsupportedEmploymentContractKindError`); contract kind data in table `INC_EMP_CONT` column `is_indefinite`
@@ -319,17 +319,17 @@ Status: TEMPLATE, entries empty
 
 - Concept: Income tax brackets applied to the taxable base
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): bracket (classification by an agent, to be confirmed by the owner)
-- Value (single value, or table or series: the owner states the row set and its key): TO BE FILLED BY THE OWNER
+- Value (single value, or table or series: the owner states the row set and its key): DRAFT (agent-read from the official source, to be confirmed by the owner): standard monthly table, income in UTM multiples (derived by an agent from the SII pesos table by dividing by the UTM implied by the exempt limit; the SII page states only pesos and the 13.5 UTM exemption): up to 13.5 UTM exempt; 13.5 to 30 UTM factor 0.04 rebate 0.54 UTM; 30 to 50 factor 0.08 rebate 1.74; 50 to 70 factor 0.135 rebate 4.49; 70 to 90 factor 0.23 rebate 11.14; 90 to 120 factor 0.304 rebate 17.80; 120 to 310 factor 0.35 rebate 23.32; over 310 factor 0.40 rebate 38.82. Maximum effective rate per bracket as printed: 2.20, 4.52, 7.09, 10.62, 15.57, 27.48 percent. The December 2026 and January 2026 peso tables both divide to exactly these multiples. The page also has fortnightly, weekly and daily tables, not read here.
 - Unit: as used by the code (to be confirmed by the owner): UTM
-- Validity (from / to): TO BE FILLED BY THE OWNER
+- Validity (from / to): DRAFT (agent-read from the official source, to be confirmed by the owner): the SII publishes one table per month in pesos; January 2026 (exempt up to 941,638.50 pesos) and December 2026 (exempt up to 982,827 pesos) were read, other months were not. The UTM multiples were identical in both months.
 - Quantum: TO BE FILLED BY THE OWNER
 - Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
 - Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
 - Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
-- Cap or threshold base: TO BE FILLED BY THE OWNER
-- Official source (name and kind): TO BE FILLED BY THE OWNER
-- Source URL or reference: TO BE FILLED BY THE OWNER
+- Cap or threshold base: DRAFT (agent-read from the official source, to be confirmed by the owner): monthly net taxable income (the page header reads renta liquida imponible); the page states the tax applies to income above 13.5 UTM per month.
+- Official source (name and kind): DRAFT (agent-read from the official source, to be confirmed by the owner): Servicio de Impuestos Internos (SII), page Impuesto Unico de Segunda Categoria 2026, standard monthly table; the page cites no article or circular
+- Source URL or reference: DRAFT (agent-read from the official source, to be confirmed by the owner): https://www.sii.cl/valores_y_fechas/impuesto_2da_categoria/impuesto2026.htm
 - Last verified (date): TO BE FILLED BY THE OWNER
 - Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
 - Implemented in: `src/payroll/domain/tax_calculator.py` `ChileanTaxCalculator.income_tax`; `src/payroll/application/use_cases/compute_income_tax.py` (computes the taxable base and its UTM amount before the bracket lookup, duplicating the calculator: a second location of the tax-base computation); table `REF_TAX_BRCKT` (owned by `pf-svc-reference`, read through its HTTP API only); `pf-svc-reference` routes `GET /income-tax-brackets`, `GET /income-tax-brackets/list`, `POST /income-tax-brackets/refresh` (see its `docs/api.md`)
