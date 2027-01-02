@@ -1,6 +1,6 @@
 # Financial rules registry (pf-svc-income)
 
-Status: TEMPLATE, not populated. This registry is NOT yet a reference: until each entry has an owner-supplied value, official source and last-verified date, pf-agt-finance-reviewer cannot return VERIFIED for the rules it lists.
+Status: PARTIALLY populated as of 2027-01-02, and NO entry is VERIFIED. Eleven entries carry an owner confirmation (`Last verified (date): 2027-01-02`), but an entry can be confirmed and still have unfilled owner fields (quantum, rounding mode and point, date basis, production source, production evidence). Other entries record an `OWNER DECISION` (not checked against an official source; several are "DECIDED, NOT YET IMPLEMENTED" where the code differs), and the rest are unfilled or only partly filled. This registry is NOT a complete reference: pf-agt-finance-reviewer cannot return VERIFIED for a rule until its entry has an official source, a last-verified date and every owner field filled.
 
 ## Scope and how to use this registry
 
@@ -42,7 +42,7 @@ Per-rule template (every entry below uses these fields, in this order):
 
 ## Contributions and caps
 
-Status: TEMPLATE, entries empty
+Status: no entry is VERIFIED; `Last verified` marks an owner confirmation, not full verification, and an `OWNER DECISION` is not an official source (see each entry)
 
 <!-- The per-entry field lists repeat by design (registry template); excluded from the jscpd duplication check. -->
 <!-- jscpd:ignore-start -->
@@ -313,7 +313,7 @@ Status: TEMPLATE, entries empty
 
 ## Tax brackets
 
-Status: TEMPLATE, entries empty
+Status: no entry is VERIFIED; `Last verified` marks an owner confirmation, not full verification, and an `OWNER DECISION` is not an official source (see each entry)
 
 ### Income tax brackets
 
@@ -383,7 +383,7 @@ Status: TEMPLATE, entries empty
 
 ## Employer and insurance plans
 
-Status: TEMPLATE, entries empty
+Status: no entry is VERIFIED; `Last verified` marks an owner confirmation, not full verification, and an `OWNER DECISION` is not an official source (see each entry)
 
 ### Pension institutions
 
@@ -475,7 +475,7 @@ Status: TEMPLATE, entries empty
 
 ## Rounding, tolerances and units
 
-Status: TEMPLATE, entries empty
+Status: no entry is VERIFIED; `Last verified` marks an owner confirmation, not full verification, and an `OWNER DECISION` is not an official source (see each entry)
 
 ### CLP quantum
 
@@ -633,7 +633,7 @@ Status: TEMPLATE, entries empty
 
 ## Periods, rates and indices
 
-Status: TEMPLATE, entries empty
+Status: no entry is VERIFIED; `Last verified` marks an owner confirmation, not full verification, and an `OWNER DECISION` is not an official source (see each entry)
 
 ### Exchange and unit rate values
 
@@ -837,7 +837,7 @@ Status: TEMPLATE, entries empty
 
 ## Rules not yet covered
 
-Status: TEMPLATE, entries empty
+Status: no entries; candidates only
 
 Candidates found in the code that were not turned into an entry, each with its location and why. The owner may add more:
 
