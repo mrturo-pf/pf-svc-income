@@ -102,7 +102,7 @@ Status: TEMPLATE, entries empty
 - Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
 - Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
-- Date basis (which date selects the row or the UF/UTM value: owner states): for the unemployment-insurance cap the SP page says the cap in UF is considered at the last day of the month before the payment; the page does not define payment (contribution payment or salary payment). The pages read give no UF date for the 90 UF cap of pensions and health.
+- Date basis (which date selects the row or the UF/UTM value: owner states): for the unemployment-insurance cap the SP page says the cap in UF is considered at the last day of the month before the payment; the page does not define payment (contribution payment or salary payment). The pages read give no UF date for the 90 UF cap of pensions and health. This SP wording is reading A; on 2027-01-02 the owner chose reading B (see the entry UF date rule).
 - Cap or threshold base: TO BE FILLED BY THE OWNER
 - Official source (name and kind): Superintendencia de Pensiones (SP), page Cotizantes of the unemployment insurance section (regulator information page; no date on the page)
 - Source URL or reference: https://www71.spensiones.cl/portal/institucional/594/w3-propertyvalue-9902.html
@@ -111,7 +111,7 @@ Status: TEMPLATE, entries empty
 - Implemented in: `src/payroll/domain/contribution_calculator.py` `ContributionCalculator._capped_base` (`cap_clp`, quantized with `quantize_clp`)
 - Seed or table rows: none (no seed or table rows; the computation lives in code)
 - Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
-- Notes: The UF value date rule is in the section Periods, rates and indices.
+- Notes: The UF value date rule is in the section Periods, rates and indices. The owner chose reading B on 2027-01-02 (last day of the remuneration month); the SP wording quoted in this entry (last day of the month before the payment) is reading A and is not the chosen rule.
 
 ### Mandatory pension rate per institution
 
@@ -705,23 +705,23 @@ Status: TEMPLATE, entries empty
 
 - Concept: Which date's UF value applies to payroll contribution calculations
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): period (classification by an agent, to be confirmed by the owner)
-- Value (single value, or table or series: the owner states the row set and its key): DRAFT (agent-read from the official source, to be confirmed by the owner): for the unemployment-insurance cap the SP page says the cap in UF is considered at the last day of the month before the payment; the page does not define payment (contribution payment or salary payment). The pages read give no UF date for the 90 UF cap of pensions and health.
+- Value (single value, or table or series: the owner states the row set and its key): OWNER DECISION 2027-01-02 (chosen by the owner among three readings proposed by an agent, B being the rule the repository documentation already states; not checked against an official source): reading B: the UF value of the last day of the remuneration month applies to payroll contribution calculations. The other readings were A (last day of the month before the payment, as the SP page says for the unemployment-insurance cap, the page not defining the payment) and C (last day of the month of the payment date, what the code does today). DECIDED, NOT YET IMPLEMENTED: the code uses reading C, so it differs whenever the payment month is not the remuneration month. Open for the owner: whether B applies without exception to the 90 UF cap, the unemployment cap and the plan price (the SP page reading A concerns the unemployment cap only).
 - Unit: as used by the code (to be confirmed by the owner): UF
 - Validity (from / to): TO BE FILLED BY THE OWNER
 - Quantum: TO BE FILLED BY THE OWNER
 - Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
 - Rounding mode used by the code today (as read, to be confirmed): no quantize call located for this rule; to be confirmed
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
-- Date basis (which date selects the row or the UF/UTM value: owner states): DRAFT (agent-read from the official source, to be confirmed by the owner): for the unemployment-insurance cap the SP page says the cap in UF is considered at the last day of the month before the payment; the page does not define payment (contribution payment or salary payment). The pages read give no UF date for the 90 UF cap of pensions and health.
+- Date basis (which date selects the row or the UF/UTM value: owner states): OWNER DECISION 2027-01-02 (chosen by the owner among three readings proposed by an agent; not checked against an official source): the last day of the remuneration month (reading B).
 - Cap or threshold base: TO BE FILLED BY THE OWNER
-- Official source (name and kind): DRAFT (agent-read from the official source, to be confirmed by the owner): Superintendencia de Pensiones (SP), page Cotizantes of the unemployment insurance section (regulator information page; no date on the page)
-- Source URL or reference: DRAFT (agent-read from the official source, to be confirmed by the owner): https://www71.spensiones.cl/portal/institucional/594/w3-propertyvalue-9902.html
+- Official source (name and kind): none for reading B: it is stated in the repository documentation (`docs/payroll-workflow.md`, section "Import format") and chosen by the owner. For comparison only: Superintendencia de Pensiones (SP), page Cotizantes of the unemployment insurance section (regulator information page; no date on the page), which states reading A for the unemployment-insurance cap.
+- Source URL or reference: https://www71.spensiones.cl/portal/institucional/594/w3-propertyvalue-9902.html (reading A, for comparison only)
 - Last verified (date): TO BE FILLED BY THE OWNER
 - Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
 - Implemented in: `src/payroll/application/services/exchange_rates.py` `resolve_month_end_uf_exchange_rate` (resolves the UF rate for the last day of the month of the payment date through `last_day_of_month` in `src/payroll/shared/dates.py`; it accepts a caller-supplied `provided_value` that, when present, is returned by `resolve_required_exchange_rate` instead of the date rule); callers: `src/payroll/application/services/contribution_computation.py` `ContributionComputationService` (cap and plan pricing both receive that value) and `src/payroll/application/use_cases/compute_unemployment_insurance.py`; documented in `docs/payroll-workflow.md`, section "Import format", the bullet on UF-valued contribution calculations
 - Seed or table rows: none (no seed or table rows)
 - Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
-- Notes: The documentation says the last day of the remuneration month; the code uses the last day of the month of the payment date (`last_day_of_month` of the payment date). These coincide only when the payment falls in the remuneration month. The owner decides which is the rule. A caller-supplied value overrides the date rule (see Implemented in). DRAFT (agent-read from the official source, to be confirmed by the owner): the SP wording (last day of the month before the payment) is a third reading next to the two above, the remuneration month and the month of the payment date; the owner decides which date is the rule.
+- Notes: The documentation says the last day of the remuneration month (reading B, now the owner decision); the code uses the last day of the month of the payment date (`last_day_of_month` of the payment date, reading C). These coincide only when the payment falls in the remuneration month, so the code must change where payments fall later; that change would be a separate improvement (contract tests first); none is registered or started. A caller-supplied value overrides the date rule (see Implemented in). The SP wording (last day of the month before the payment) is reading A, which the owner did not choose; the entry Cap converted to CLP quotes it from the SP page. The repository documentation (`docs/payroll-workflow.md`, section "Import format") already states reading B for every UF-valued contribution calculation, including the caps and the plan price; the owner's choice does not state an exception, and whether the unemployment cap keeps the SP reading A stays the owner's to say.
 
 ### Day proration basis
 
