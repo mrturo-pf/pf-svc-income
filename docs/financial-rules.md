@@ -51,40 +51,40 @@ Status: TEMPLATE, entries empty
 
 - Concept: Monthly contribution cap per cap type
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): cap (classification by an agent, to be confirmed by the owner)
-- Value (single value, or table or series: the owner states the row set and its key): DRAFT (agent-read from the official source, to be confirmed by the owner): 2026: pension_health cap 90.0 UF (2025: 87.8 UF); unemployment cap 135.2 UF (2025: 131.9 UF). Row key: cap type and year. Only 2026 and 2025 are covered; rows for earlier years are not sourced.
+- Value (single value, or table or series: the owner states the row set and its key): 2026: pension_health cap 90.0 UF (2025: 87.8 UF); unemployment cap 135.2 UF (2025: 131.9 UF). Row key: cap type and year. Only 2026 and 2025 are covered; rows for earlier years are not sourced.
 - Unit: as used by the code (to be confirmed by the owner): UF (column `value_uf`)
-- Validity (from / to): DRAFT (agent-read from the official source, to be confirmed by the owner): the 2026 values apply from the contributions for February 2026 remunerations and the page says they hold for the whole of 2026; the page does not state which cap applies to January 2026 remunerations, and the 2025 values are given only as the previous year, without dates.
+- Validity (from / to): the 2026 values apply from the contributions for February 2026 remunerations and the page says they hold for the whole of 2026; the page does not state which cap applies to January 2026 remunerations, and the 2025 values are given only as the previous year, without dates.
 - Quantum: TO BE FILLED BY THE OWNER
 - Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
 - Rounding mode used by the code today (as read, to be confirmed): no quantize call located for this rule; to be confirmed
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
 - Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
-- Cap or threshold base: DRAFT (agent-read from the official source, to be confirmed by the owner): monthly taxable remuneration (the SP release speaks of the taxable caps, topes imponibles; the owner confirms the exact base).
-- Official source (name and kind): DRAFT (agent-read from the official source, to be confirmed by the owner): Superintendencia de Pensiones (SP), regulator press release titled as the definitive taxable caps for 2026, dated 10 February 2026 (cites article 16 of Decreto Ley 3.500 for pensions and health and article 6 of Ley 19.728 for unemployment insurance)
-- Source URL or reference: DRAFT (agent-read from the official source, to be confirmed by the owner): https://www71.spensiones.cl/portal/institucional/594/w3-article-16921.html
-- Last verified (date): TO BE FILLED BY THE OWNER
+- Cap or threshold base: monthly taxable remuneration (the SP release speaks of the taxable caps, topes imponibles; the owner confirms the exact base).
+- Official source (name and kind): Superintendencia de Pensiones (SP), regulator press release titled as the definitive taxable caps for 2026, dated 10 February 2026 (cites article 16 of Decreto Ley 3.500 for pensions and health and article 6 of Ley 19.728 for unemployment insurance)
+- Source URL or reference: https://www71.spensiones.cl/portal/institucional/594/w3-article-16921.html
+- Last verified (date): 2027-01-02
 - Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
 - Implemented in: `src/payroll/domain/contribution_calculator.py` `ContributionCalculator._capped_base`; table `INC_CNTRB_CAP` (columns `cap_type`, `valid_from`, `valid_to`, `value_uf`); ORM model `ContributionCapModel` in `src/payroll/infrastructure/db/models/reference_data.py`; check script `pf-db` `db/checks/contribution_caps.sql`
 - Seed or table rows: `pf-db` `db/02_seed_base.sql`, `INSERT INTO "INC_CNTRB_CAP"` (the only source of cap rows, per the comment in that file)
 - Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
-- Notes: `pf-db` `db/checks/contribution_caps.sql` holds a SECOND COPY of the cap rows (an expected list typed separately from the seed), so the seed and the check script can disagree. The owner confirms which one is authoritative. DRAFT (agent-read from the official source, to be confirmed by the owner): the SP page says the caps are adjusted every year when the Real Remuneration Index (INE) shows a positive change between November of the year before last and November of the previous year (2.5 percent for 2026), and kept unchanged when the change is negative. A web search summary (not read as a page) suggested a different January 2026 unemployment figure; the page read does not mention one, and the owner checks whether a January figure applies.
+- Notes: `pf-db` `db/checks/contribution_caps.sql` holds a SECOND COPY of the cap rows (an expected list typed separately from the seed), so the seed and the check script can disagree. The owner confirms which one is authoritative. The SP page says the caps are adjusted every year when the Real Remuneration Index (INE) shows a positive change between November of the year before last and November of the previous year (2.5 percent for 2026), and kept unchanged when the change is negative. A web search summary (not read as a page) suggested a different January 2026 unemployment figure; the page read does not mention one, and the owner checks whether a January figure applies.
 
 ### Contribution cap per cap type
 
 - Concept: Cap type selection: one cap type shared by pension and health, and one cap type for unemployment
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): cap (classification by an agent, to be confirmed by the owner)
-- Value (single value, or table or series: the owner states the row set and its key): DRAFT (agent-read from the official source, to be confirmed by the owner): two caps: one shared by pensions, health and work-accident insurance (90.0 UF in 2026) and one for unemployment insurance (135.2 UF in 2026), per the SP release.
+- Value (single value, or table or series: the owner states the row set and its key): two caps: one shared by pensions, health and work-accident insurance (90.0 UF in 2026) and one for unemployment insurance (135.2 UF in 2026), per the SP release.
 - Unit: as used by the code (to be confirmed by the owner): UF
-- Validity (from / to): DRAFT (agent-read from the official source, to be confirmed by the owner): the 2026 values apply from the contributions for February 2026 remunerations and the page says they hold for the whole of 2026; the page does not state which cap applies to January 2026 remunerations, and the 2025 values are given only as the previous year, without dates.
+- Validity (from / to): the 2026 values apply from the contributions for February 2026 remunerations and the page says they hold for the whole of 2026; the page does not state which cap applies to January 2026 remunerations, and the 2025 values are given only as the previous year, without dates.
 - Quantum: TO BE FILLED BY THE OWNER
 - Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
 - Rounding mode used by the code today (as read, to be confirmed): no quantize call located for this rule; to be confirmed
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
 - Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
-- Cap or threshold base: DRAFT (agent-read from the official source, to be confirmed by the owner): monthly taxable remuneration (the SP release speaks of the taxable caps, topes imponibles; the owner confirms the exact base).
-- Official source (name and kind): DRAFT (agent-read from the official source, to be confirmed by the owner): Superintendencia de Pensiones (SP), regulator press release titled as the definitive taxable caps for 2026, dated 10 February 2026 (cites article 16 of Decreto Ley 3.500 for pensions and health and article 6 of Ley 19.728 for unemployment insurance)
-- Source URL or reference: DRAFT (agent-read from the official source, to be confirmed by the owner): https://www71.spensiones.cl/portal/institucional/594/w3-article-16921.html
-- Last verified (date): TO BE FILLED BY THE OWNER
+- Cap or threshold base: monthly taxable remuneration (the SP release speaks of the taxable caps, topes imponibles; the owner confirms the exact base).
+- Official source (name and kind): Superintendencia de Pensiones (SP), regulator press release titled as the definitive taxable caps for 2026, dated 10 February 2026 (cites article 16 of Decreto Ley 3.500 for pensions and health and article 6 of Ley 19.728 for unemployment insurance)
+- Source URL or reference: https://www71.spensiones.cl/portal/institucional/594/w3-article-16921.html
+- Last verified (date): 2027-01-02
 - Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
 - Implemented in: `ContributionCapType` in `src/payroll/infrastructure/db/models/reference_data.py` (cap types `pension_health` and `unemployment`, the same two values as the enum `contribution_cap_type` in the schema DDL of `pf-db`); `src/payroll/domain/contribution_calculator.py` `ContributionCalculator.pension` and `ContributionCalculator.health` (one cap passed in), `ContributionCalculator.unemployment` (separate cap through `_capped_base`); selection of `context.cap` and `context.unemployment_cap` in `src/payroll/application/services/contribution_computation.py` `ContributionComputationService`
 - Seed or table rows: `pf-db` `db/02_seed_base.sql`, `INSERT INTO "INC_CNTRB_CAP"`
@@ -102,10 +102,10 @@ Status: TEMPLATE, entries empty
 - Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
 - Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
-- Date basis (which date selects the row or the UF/UTM value: owner states): DRAFT (agent-read from the official source, to be confirmed by the owner): for the unemployment-insurance cap the SP page says the cap in UF is considered at the last day of the month before the payment; the page does not define payment (contribution payment or salary payment). The pages read give no UF date for the 90 UF cap of pensions and health.
+- Date basis (which date selects the row or the UF/UTM value: owner states): for the unemployment-insurance cap the SP page says the cap in UF is considered at the last day of the month before the payment; the page does not define payment (contribution payment or salary payment). The pages read give no UF date for the 90 UF cap of pensions and health.
 - Cap or threshold base: TO BE FILLED BY THE OWNER
-- Official source (name and kind): DRAFT (agent-read from the official source, to be confirmed by the owner): Superintendencia de Pensiones (SP), page Cotizantes of the unemployment insurance section (regulator information page; no date on the page)
-- Source URL or reference: DRAFT (agent-read from the official source, to be confirmed by the owner): https://www71.spensiones.cl/portal/institucional/594/w3-propertyvalue-9902.html
+- Official source (name and kind): Superintendencia de Pensiones (SP), page Cotizantes of the unemployment insurance section (regulator information page; no date on the page)
+- Source URL or reference: https://www71.spensiones.cl/portal/institucional/594/w3-propertyvalue-9902.html
 - Last verified (date): TO BE FILLED BY THE OWNER
 - Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
 - Implemented in: `src/payroll/domain/contribution_calculator.py` `ContributionCalculator._capped_base` (`cap_clp`, quantized with `quantize_clp`)
@@ -117,45 +117,45 @@ Status: TEMPLATE, entries empty
 
 - Concept: Mandatory pension contribution rate of each pension institution
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): rate (classification by an agent, to be confirmed by the owner)
-- Value (single value, or table or series: the owner states the row set and its key): DRAFT (agent-read from the official source, to be confirmed by the owner): the page states a worker contribution of 10 percent of monthly taxable remuneration with a 90 UF cap, plus a monthly commission per institution on taxable remuneration: Capital 1.44, Cuprum 1.44, Habitat 1.27, Modelo 0.58, Planvital 1.16, Provida 1.45, Uno 0.46 percent. Row key: institution.
+- Value (single value, or table or series: the owner states the row set and its key): the page states a worker contribution of 10 percent of monthly taxable remuneration with a 90 UF cap, plus a monthly commission per institution on taxable remuneration: Capital 1.44, Cuprum 1.44, Habitat 1.27, Modelo 0.58, Planvital 1.16, Provida 1.45, Uno 0.46 percent. Row key: institution.
 - Unit: as used by the code (to be confirmed by the owner): fraction
-- Validity (from / to): DRAFT (agent-read from the official source, to be confirmed by the owner): the page presents the commissions as those the administrators "actualmente cobran" (charge at present); only AFP Uno has a start date (1 October 2025); no date or end date for the 10 percent rate was found in the part of the page read.
+- Validity (from / to): the page presents the commissions as those the administrators "actualmente cobran" (charge at present); only AFP Uno has a start date (1 October 2025); no date or end date for the 10 percent rate was found in the part of the page read.
 - Quantum: TO BE FILLED BY THE OWNER
 - Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
 - Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
 - Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
-- Cap or threshold base: DRAFT (agent-read from the official source, to be confirmed by the owner): monthly taxable remuneration up to 90 UF (the page says the cap is adjusted every year by the Real Remuneration Index).
-- Official source (name and kind): DRAFT (agent-read from the official source, to be confirmed by the owner): Superintendencia de Pensiones (SP), page Sistema de AFP (regulator information page; no publication date was found in the part of the page read)
-- Source URL or reference: DRAFT (agent-read from the official source, to be confirmed by the owner): https://www71.spensiones.cl/portal/institucional/594/w3-propertyvalue-9897.html
-- Last verified (date): TO BE FILLED BY THE OWNER
+- Cap or threshold base: monthly taxable remuneration up to 90 UF (the page says the cap is adjusted every year by the Real Remuneration Index).
+- Official source (name and kind): Superintendencia de Pensiones (SP), page Sistema de AFP (regulator information page; no publication date was found in the part of the page read)
+- Source URL or reference: https://www71.spensiones.cl/portal/institucional/594/w3-propertyvalue-9897.html
+- Last verified (date): 2027-01-02
 - Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
 - Implemented in: table `INC_PENS_INST` column `mandatory_rate`; ORM column default for `mandatory_rate` in `PensionInstitutionModel` in `src/payroll/infrastructure/db/models/reference_data.py` (a second location of the rate); `src/payroll/domain/contribution_calculator.py` `ContributionCalculator.pension`
 - Seed or table rows: `pf-db` `db/02_seed_base.sql`, `INSERT INTO "INC_PENS_INST"`
 - Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
-- Notes: The ORM column default is a code-side value of the rate; the owner states whether it is a rule or only a fallback. DRAFT (agent-read from the official source, to be confirmed by the owner): the page separates the 10 percent from the commission; whether `mandatory_rate` holds the 10 percent alone or the 10 percent plus the commission is for the owner to state.
+- Notes: The ORM column default is a code-side value of the rate; the owner states whether it is a rule or only a fallback. The page separates the 10 percent from the commission; whether `mandatory_rate` holds the 10 percent alone or the 10 percent plus the commission is for the owner to state.
 
 ### Mandatory health rate per institution
 
 - Concept: Mandatory health contribution rate of each health institution
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): rate (classification by an agent, to be confirmed by the owner)
-- Value (single value, or table or series: the owner states the row set and its key): DRAFT (agent-read from the official source, to be confirmed by the owner): 7 percent: the FONASA o Isapre page says dependent workers must allocate 7 percent of their gross salary (sueldo bruto) to a health insurer, and the Exceso de cotizacion page speaks of 7 percent of taxable remuneration with the 90 UF cap and a legal maximum of 6.3 UF per month. The list of health institutions was not read.
+- Value (single value, or table or series: the owner states the row set and its key): 7 percent: the FONASA o Isapre page says dependent workers must allocate 7 percent of their gross salary (sueldo bruto) to a health insurer, and the Exceso de cotizacion page speaks of 7 percent of taxable remuneration with the 90 UF cap and a legal maximum of 6.3 UF per month. The list of health institutions was not read.
 - Unit: as used by the code (to be confirmed by the owner): fraction
-- Validity (from / to): DRAFT (agent-read from the official source, to be confirmed by the owner): the Exceso de cotizacion page ties the 90 UF cap and the 6.3 UF maximum to contributions "devengadas desde febrero de 2026 en adelante" (accrued from February 2026 onward); no date for the 7 percent rate was found on the pages.
+- Validity (from / to): the Exceso de cotizacion page ties the 90 UF cap and the 6.3 UF maximum to contributions "devengadas desde febrero de 2026 en adelante" (accrued from February 2026 onward); no date for the 7 percent rate was found on the pages.
 - Quantum: TO BE FILLED BY THE OWNER
 - Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
 - Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
 - Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
-- Cap or threshold base: DRAFT (agent-read from the official source, to be confirmed by the owner): monthly taxable remuneration up to 90 UF (page wording: set by the Superintendencia de Pensiones).
-- Official source (name and kind): DRAFT (agent-read from the official source, to be confirmed by the owner): Superintendencia de Salud, pages FONASA o Isapre and Exceso de cotizacion (regulator information pages; no dates, no law or article cited)
-- Source URL or reference: DRAFT (agent-read from the official source, to be confirmed by the owner): https://www.superdesalud.gob.cl/orientacion-en-salud/fonasa-o-isapre/ and https://www.superdesalud.gob.cl/tax-temas-de-orientacion/exceso-de-cotizacion-4015/
-- Last verified (date): TO BE FILLED BY THE OWNER
+- Cap or threshold base: monthly taxable remuneration up to 90 UF (page wording: set by the Superintendencia de Pensiones).
+- Official source (name and kind): Superintendencia de Salud, pages FONASA o Isapre and Exceso de cotizacion (regulator information pages; no dates, no law or article cited)
+- Source URL or reference: https://www.superdesalud.gob.cl/orientacion-en-salud/fonasa-o-isapre/ and https://www.superdesalud.gob.cl/tax-temas-de-orientacion/exceso-de-cotizacion-4015/
+- Last verified (date): 2027-01-02
 - Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
 - Implemented in: table `INC_HLTH_INST` column `mandatory_rate`; ORM column default for `mandatory_rate` in `HealthInstitutionModel` in `src/payroll/infrastructure/db/models/reference_data.py` (a second location of the rate); `src/payroll/domain/contribution_calculator.py` `ContributionCalculator.health`
 - Seed or table rows: `pf-db` `db/02_seed_base.sql`, `INSERT INTO "INC_HLTH_INST"`
 - Production evidence (owner-confirmed, date): TO BE FILLED BY THE OWNER
-- Notes: The ORM column default is a code-side value of the rate; the owner states whether it is a rule or only a fallback. DRAFT (agent-read from the official source, to be confirmed by the owner): the second page also uses 87.8 UF and 6.146 UF in other sentences, next to the 90 UF cap it states, and does not reconcile them.
+- Notes: The ORM column default is a code-side value of the rate; the owner states whether it is a rule or only a fallback. The second page also uses 87.8 UF and 6.146 UF in other sentences, next to the 90 UF cap it states, and does not reconcile them.
 
 ### Additional pension rate per plan
 
@@ -205,7 +205,7 @@ Status: TEMPLATE, entries empty
 
 - Concept: Additional health amount applies only when the contracted plan costs more than the legal base
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): TO BE FILLED BY THE OWNER
-- Value (single value, or table or series: the owner states the row set and its key): DRAFT (agent-read from the official source, to be confirmed by the owner): the FONASA o Isapre page says that when the plan costs more than the mandatory contribution the member pays an additional cost, and describes no further mechanics or formula; the case of a plan cheaper than the legal contribution is not defined on the pages read.
+- Value (single value, or table or series: the owner states the row set and its key): the FONASA o Isapre page says that when the plan costs more than the mandatory contribution the member pays an additional cost, and describes no further mechanics or formula; the case of a plan cheaper than the legal contribution is not defined on the pages read.
 - Unit: as used by the code (to be confirmed by the owner): CLP
 - Validity (from / to): TO BE FILLED BY THE OWNER
 - Quantum: TO BE FILLED BY THE OWNER
@@ -214,9 +214,9 @@ Status: TEMPLATE, entries empty
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
 - Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
 - Cap or threshold base: TO BE FILLED BY THE OWNER
-- Official source (name and kind): DRAFT (agent-read from the official source, to be confirmed by the owner): Superintendencia de Salud, pages FONASA o Isapre and Exceso de cotizacion (regulator information pages; no dates, no law or article cited)
-- Source URL or reference: DRAFT (agent-read from the official source, to be confirmed by the owner): https://www.superdesalud.gob.cl/orientacion-en-salud/fonasa-o-isapre/ and https://www.superdesalud.gob.cl/tax-temas-de-orientacion/exceso-de-cotizacion-4015/
-- Last verified (date): TO BE FILLED BY THE OWNER
+- Official source (name and kind): Superintendencia de Salud, pages FONASA o Isapre and Exceso de cotizacion (regulator information pages; no dates, no law or article cited)
+- Source URL or reference: https://www.superdesalud.gob.cl/orientacion-en-salud/fonasa-o-isapre/ and https://www.superdesalud.gob.cl/tax-temas-de-orientacion/exceso-de-cotizacion-4015/
+- Last verified (date): 2027-01-02
 - Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
 - Implemented in: `src/payroll/domain/contribution_calculator.py` `ContributionCalculator.health` (branch on the Isapre institution kind and a positive contracted amount); `src/payroll/domain/health_plan_proration.py` `prorated_additional_amount_clp` (excess of the contracted amount over the base, floored at zero per sub-period)
 - Seed or table rows: none (no seed or table rows; the computation lives in code)
@@ -249,18 +249,18 @@ Status: TEMPLATE, entries empty
 
 - Concept: Unemployment-insurance rates for employee and employer
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): rate (classification by an agent, to be confirmed by the owner)
-- Value (single value, or table or series: the owner states the row set and its key): DRAFT (agent-read from the official source, to be confirmed by the owner): indefinite contract: worker 0.6 percent (to the individual account), employer 2.4 percent (1.6 percent individual account plus 0.8 percent solidarity fund); fixed-term or per-work contract: employer 3.0 percent (2.8 percent individual account plus 0.2 percent solidarity fund), the page states no worker share; domestic-service contract: employer 3.0 percent (2.2 percent plus 0.8 percent) and a further 1.11 percent to the severance savings account, the page states no worker share. On the 11-year rule the page says only that, after that period, the reader (the page is addressed to employers; the payer reading is an agent inference) must keep paying 0.8 percent of taxable income to the solidarity fund while the contract is in force; the page says nothing explicit about the individual-account part. The employer totals are sums of the components listed on the page, computed by an agent; the page gives percentages and the code stores fractions.
+- Value (single value, or table or series: the owner states the row set and its key): indefinite contract: worker 0.6 percent (to the individual account), employer 2.4 percent (1.6 percent individual account plus 0.8 percent solidarity fund); fixed-term or per-work contract: employer 3.0 percent (2.8 percent individual account plus 0.2 percent solidarity fund), the page states no worker share; domestic-service contract: employer 3.0 percent (2.2 percent plus 0.8 percent) and a further 1.11 percent to the severance savings account, the page states no worker share. On the 11-year rule the page says only that, after that period, the reader (the page is addressed to employers; the payer reading is an agent inference) must keep paying 0.8 percent of taxable income to the solidarity fund while the contract is in force; the page says nothing explicit about the individual-account part. The employer totals are sums of the components listed on the page, computed by an agent; the page gives percentages and the code stores fractions.
 - Unit: as used by the code (to be confirmed by the owner): fraction
-- Validity (from / to): DRAFT (agent-read from the official source, to be confirmed by the owner): the page names 2026 for the cap and gives no date for the rates; no end date stated.
+- Validity (from / to): the page names 2026 for the cap and gives no date for the rates; no end date stated.
 - Quantum: TO BE FILLED BY THE OWNER
 - Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
 - Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
 - Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
-- Cap or threshold base: DRAFT (agent-read from the official source, to be confirmed by the owner): monthly taxable remuneration up to 135.2 UF in 2026 (page wording).
-- Official source (name and kind): DRAFT (agent-read from the official source, to be confirmed by the owner): AFC Chile (Sociedad Administradora de Fondos de Cesantia de Chile), employer information page; the administrator of the unemployment insurance, not the law text: the page cites no article
-- Source URL or reference: DRAFT (agent-read from the official source, to be confirmed by the owner): https://www.afc.cl/empleadores/esta-formando-una-empresa/cotizaciones-cuanto-y-como-debo-pagar/
-- Last verified (date): TO BE FILLED BY THE OWNER
+- Cap or threshold base: monthly taxable remuneration up to 135.2 UF in 2026 (page wording).
+- Official source (name and kind): AFC Chile (Sociedad Administradora de Fondos de Cesantia de Chile), employer information page; the administrator of the unemployment insurance, not the law text: the page cites no article
+- Source URL or reference: https://www.afc.cl/empleadores/esta-formando-una-empresa/cotizaciones-cuanto-y-como-debo-pagar/
+- Last verified (date): 2027-01-02
 - Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
 - Implemented in: `src/payroll/domain/contribution_calculator.py` `ContributionCalculator.unemployment` (rates hard-coded as literals in the method, selected by a branch)
 - Seed or table rows: none (no seed or table rows; the literals live in code)
@@ -271,18 +271,18 @@ Status: TEMPLATE, entries empty
 
 - Concept: Unemployment rates selected by employment contract kind
 - Kind (cap | rate | bracket | plan | catalog | rounding | tolerance | index | period): TO BE FILLED BY THE OWNER
-- Value (single value, or table or series: the owner states the row set and its key): DRAFT (agent-read from the official source, to be confirmed by the owner): key: contract kind. Indefinite: worker 0.6, employer 2.4 percent. Fixed-term or per-work: employer 3.0 percent, worker share not stated by the page. The page also lists a domestic-service kind, which the code does not handle.
+- Value (single value, or table or series: the owner states the row set and its key): key: contract kind. Indefinite: worker 0.6, employer 2.4 percent. Fixed-term or per-work: employer 3.0 percent, worker share not stated by the page. The page also lists a domestic-service kind, which the code does not handle.
 - Unit: TO BE FILLED BY THE OWNER
-- Validity (from / to): DRAFT (agent-read from the official source, to be confirmed by the owner): same as the unemployment-insurance entry: 2026 named for the cap, rates undated.
+- Validity (from / to): same as the unemployment-insurance entry: 2026 named for the cap, rates undated.
 - Quantum: TO BE FILLED BY THE OWNER
 - Rounding mode (expected, owner): TO BE FILLED BY THE OWNER
 - Rounding mode used by the code today (as read, to be confirmed): implicit default of the decimal context, to be confirmed
 - Rounding point in the chain (where the rule rounds relative to sums: owner states): TO BE FILLED BY THE OWNER
 - Date basis (which date selects the row or the UF/UTM value: owner states): TO BE FILLED BY THE OWNER
 - Cap or threshold base: TO BE FILLED BY THE OWNER
-- Official source (name and kind): DRAFT (agent-read from the official source, to be confirmed by the owner): AFC Chile (Sociedad Administradora de Fondos de Cesantia de Chile), employer information page; the administrator of the unemployment insurance, not the law text: the page cites no article
-- Source URL or reference: DRAFT (agent-read from the official source, to be confirmed by the owner): https://www.afc.cl/empleadores/esta-formando-una-empresa/cotizaciones-cuanto-y-como-debo-pagar/
-- Last verified (date): TO BE FILLED BY THE OWNER
+- Official source (name and kind): AFC Chile (Sociedad Administradora de Fondos de Cesantia de Chile), employer information page; the administrator of the unemployment insurance, not the law text: the page cites no article
+- Source URL or reference: https://www.afc.cl/empleadores/esta-formando-una-empresa/cotizaciones-cuanto-y-como-debo-pagar/
+- Last verified (date): 2027-01-02
 - Production source (code, seed, or reference API; owner confirms): TO BE FILLED BY THE OWNER
 - Implemented in: `src/payroll/domain/contribution_calculator.py` `ContributionCalculator.unemployment` (branches on `EmploymentContractKind`: indefinite and fixed-term; any other kind raises `UnsupportedEmploymentContractKindError`); contract kind data in table `INC_EMP_CONT` column `is_indefinite`
 - Seed or table rows: `pf-db` `db/04_seed_real.sql` (real or production-like seed, NOT production evidence), `INSERT INTO "INC_EMP_CONT"` (column `is_indefinite`)
